@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Your Instagram Year Recap</title>
-<meta name="description" content="A private, browser-only Instagram Year Recap. Upload your export ZIP to watch animated story slides and download 1080x1920 cards for Instagram Story and WhatsApp Status.">
+<meta name="description" content="A private, browser-only Instagram Year Recap. Upload your JSON or HTML export ZIP to watch animated story slides with Surprise Mode and download 1080x1920 HD cards for Instagram Story & WhatsApp Status.">
 <meta name="theme-color" content="#0d0714">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
@@ -14,15 +14,12 @@
     --border: rgba(255, 255, 255, 0.14);
     --text: #ffffff;
     --muted: rgba(255, 255, 255, 0.72);
-    --accent: #f43f5e;
-    --accent2: #8b5cf6;
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; width: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif; }
 
-  /* Background ambient glow */
   body::before, body::after {
     content: "";
     position: fixed;
@@ -52,8 +49,8 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: calc(20px + var(--safe-top)) 22px calc(22px + var(--safe-bottom));
-    gap: 18px;
+    padding: calc(18px + var(--safe-top)) 20px calc(20px + var(--safe-bottom));
+    gap: 14px;
     overflow-y: auto;
   }
   .badge {
@@ -61,18 +58,18 @@
     align-items: center;
     gap: 7px;
     align-self: flex-start;
-    padding: 6px 12px;
+    padding: 5px 12px;
     border-radius: 99px;
     background: var(--card);
     border: 1px solid var(--border);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 600;
     letter-spacing: 0.03em;
     color: #f9a8d4;
   }
   .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px #34d399; }
   #home h1 {
-    font-size: 2.35rem;
+    font-size: 2.15rem;
     line-height: 1.06;
     font-weight: 900;
     letter-spacing: -0.03em;
@@ -80,29 +77,75 @@
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }
-  .subtitle { color: var(--muted); font-size: 0.96rem; line-height: 1.48; }
+  .subtitle { color: var(--muted); font-size: 0.9rem; line-height: 1.44; }
 
-  .steps-card {
+  .card {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 16px 18px;
+    border-radius: 18px;
+    padding: 14px 16px;
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
   }
-  .steps-card h2 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; }
-  .steps-card ol { padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
-  .steps-card li { font-size: 0.9rem; line-height: 1.4; color: #ece6f5; }
+  .card h2 { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px; }
+  .steps-card ol { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+  .steps-card li { font-size: 0.84rem; line-height: 1.38; color: #ece6f5; }
   .steps-card b { color: #fff; }
 
-  .actions { display: flex; flex-direction: column; gap: 10px; margin-top: 2px; }
+  /* FEATURE MODE SELECTOR */
+  .mode-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .mode-btn {
+    appearance: none;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.06);
+    color: #fff;
+    border-radius: 14px;
+    padding: 10px 10px;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.16s ease;
+  }
+  .mode-btn.active {
+    background: linear-gradient(135deg, rgba(236,72,153,0.35), rgba(139,92,246,0.35));
+    border-color: #f472b6;
+    box-shadow: 0 0 14px rgba(236,72,153,0.28);
+  }
+  .mode-btn.surprise {
+    grid-column: 1 / -1;
+    justify-content: center;
+    background: linear-gradient(135deg, rgba(245,158,11,0.24), rgba(236,72,153,0.24), rgba(139,92,246,0.28));
+    border-color: rgba(251,191,36,0.5);
+  }
+  .mode-btn.surprise.active {
+    background: linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6);
+    border-color: #fff;
+    box-shadow: 0 6px 20px rgba(236,72,153,0.4);
+  }
+  .mode-hint {
+    font-size: 0.74rem;
+    color: rgba(255,255,255,0.62);
+    margin-top: 8px;
+    line-height: 1.35;
+  }
+
+  .actions { display: flex; flex-direction: column; gap: 9px; margin-top: 2px; }
   .btn, .pick {
     appearance: none;
     border: 0;
     border-radius: 99px;
-    padding: 15px 18px;
+    padding: 14px 18px;
     font: inherit;
-    font-size: 0.98rem;
+    font-size: 0.95rem;
     font-weight: 700;
     text-align: center;
     cursor: pointer;
@@ -110,11 +153,11 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    transition: transform 0.14s ease, opacity 0.14s ease, background 0.14s ease;
+    transition: transform 0.14s ease, opacity 0.14s ease;
     user-select: none;
   }
   .btn:active, .pick:active { transform: scale(0.97); }
-  .btn-primary, .pick {
+  .pick {
     background: linear-gradient(135deg, #ec4899, #8b5cf6);
     color: #fff;
     box-shadow: 0 10px 28px rgba(236, 72, 153, 0.3);
@@ -134,18 +177,18 @@
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 16px;
-    padding: 14px 16px;
+    padding: 12px 15px;
   }
   #progressWrap.show { display: flex; }
-  #status { font-size: 0.86rem; color: #f3e8ff; line-height: 1.4; }
+  #status { font-size: 0.84rem; color: #f3e8ff; line-height: 1.4; }
   .pbar { width: 100%; height: 6px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; }
   .pbar b { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #ec4899, #8b5cf6, #06b6d4); border-radius: 99px; transition: width 0.2s ease; }
 
   .privacy-note {
-    font-size: 0.78rem;
-    color: rgba(255,255,255,0.52);
+    font-size: 0.74rem;
+    color: rgba(255,255,255,0.5);
     text-align: center;
-    line-height: 1.4;
+    line-height: 1.35;
   }
 
   /* PLAYER */
@@ -167,6 +210,15 @@
   }
   #player.open { display: flex; }
 
+  #confettiCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 8;
+  }
+
   .noise-layer {
     position: absolute; inset: 0; pointer-events: none; opacity: 0.06;
     background-image: radial-gradient(rgba(255,255,255,0.8) 0.6px, transparent 0.6px);
@@ -181,24 +233,24 @@
   .header-row { display: flex; align-items: center; justify-content: space-between; }
   .brand-tag {
     display: flex; align-items: center; gap: 7px;
-    font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em;
+    font-size: 0.76rem; font-weight: 700; letter-spacing: 0.04em;
     color: rgba(255,255,255,0.92);
     text-transform: uppercase;
   }
   .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; }
   .icon-btn {
-    background: rgba(0,0,0,0.26);
-    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(0,0,0,0.28);
+    border: 1px solid rgba(255,255,255,0.22);
     color: #fff;
     width: 34px; height: 34px;
     border-radius: 50%;
     display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer;
-    font-size: 1rem;
+    font-size: 0.95rem;
     backdrop-filter: blur(8px);
   }
   .icon-btn:active { transform: scale(0.92); }
-  .header-controls { display: flex; gap: 8px; align-items: center; }
+  .header-controls { display: flex; gap: 7px; align-items: center; }
 
   /* SLIDE CONTENT */
   #slide {
@@ -208,39 +260,97 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 14px;
-    padding: 16px 6px;
+    gap: 13px;
+    padding: 14px 6px;
     overflow-y: auto;
     animation: slideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1);
   }
   @keyframes slideIn {
-    from { opacity: 0; transform: translateY(16px) scale(0.98); }
+    from { opacity: 0; transform: translateY(18px) scale(0.97); }
     to   { opacity: 1; transform: translateY(0) scale(1); }
   }
   .kicker {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 800;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: rgba(255,255,255,0.78);
+    color: rgba(255,255,255,0.82);
   }
   #slide h1 {
-    font-size: 2.1rem;
+    font-size: 2.05rem;
     line-height: 1.08;
     font-weight: 900;
     letter-spacing: -0.025em;
   }
   .big {
-    font-size: clamp(3.4rem, 14vw, 5.1rem);
+    font-size: clamp(3.2rem, 13.5vw, 4.9rem);
     font-weight: 900;
     line-height: 0.96;
     letter-spacing: -0.04em;
     text-shadow: 0 10px 30px rgba(0,0,0,0.28);
   }
-  .desc { font-size: 1.06rem; line-height: 1.45; color: rgba(255,255,255,0.9); }
+  .desc { font-size: 1.02rem; line-height: 1.44; color: rgba(255,255,255,0.92); }
+
+  /* Archetype Badge */
+  .archetype-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    padding: 8px 16px;
+    border-radius: 99px;
+    background: rgba(0,0,0,0.28);
+    border: 1px solid rgba(255,255,255,0.32);
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+  .trait-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+  .trait-box {
+    background: rgba(0,0,0,0.22);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 14px;
+    padding: 11px 12px;
+  }
+  .trait-box .t-val { font-size: 1.3rem; font-weight: 900; }
+  .trait-box .t-lbl { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(255,255,255,0.75); margin-top: 2px; font-weight: 700; }
+
+  /* Mystery Reveal Card */
+  .mystery-card {
+    position: relative;
+    background: rgba(0,0,0,0.32);
+    border: 2px dashed rgba(255,255,255,0.5);
+    border-radius: 22px;
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    overflow: hidden;
+    backdrop-filter: blur(12px);
+    transition: transform 0.2s ease, border-color 0.3s ease;
+  }
+  .mystery-card:active { transform: scale(0.97); }
+  .mystery-card.revealed {
+    border-style: solid;
+    border-color: rgba(255,255,255,0.7);
+    background: rgba(255,255,255,0.14);
+  }
+  .mystery-label { font-size: 0.85rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #fde68a; margin-bottom: 8px; }
+  .mystery-value {
+    font-size: 1.9rem;
+    font-weight: 900;
+    filter: blur(16px);
+    opacity: 0.4;
+    transition: filter 0.45s ease, opacity 0.45s ease;
+    word-break: break-word;
+  }
+  .mystery-card.revealed .mystery-value {
+    filter: blur(0px);
+    opacity: 1;
+  }
+  .mystery-sub { font-size: 0.9rem; margin-top: 8px; color: rgba(255,255,255,0.88); }
 
   /* Ranked list with visual bars */
-  .rank-list { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+  .rank-list { display: flex; flex-direction: column; gap: 9px; margin-top: 4px; }
   .rank-item {
     background: rgba(0,0,0,0.22);
     border: 1px solid rgba(255,255,255,0.16);
@@ -249,21 +359,21 @@
     backdrop-filter: blur(10px);
   }
   .rank-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
-  .rank-name { font-size: 0.96rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .rank-val { font-size: 0.88rem; font-weight: 700; color: rgba(255,255,255,0.88); flex-shrink: 0; }
+  .rank-name { font-size: 0.94rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank-val { font-size: 0.86rem; font-weight: 700; color: rgba(255,255,255,0.88); flex-shrink: 0; }
   .rank-track { width: 100%; height: 6px; background: rgba(255,255,255,0.16); border-radius: 99px; overflow: hidden; }
-  .rank-fill { height: 100%; background: #fff; border-radius: 99px; transition: width 0.6s ease; }
+  .rank-fill { height: 100%; background: #fff; border-radius: 99px; }
 
-  /* Mini Month Chart */
+  /* Mini Month / Hour Chart */
   .month-chart {
-    display: flex; align-items: flex-end; gap: 5px; height: 110px;
-    background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.15);
+    display: flex; align-items: flex-end; gap: 4px; height: 112px;
+    background: rgba(0,0,0,0.22); border: 1px solid rgba(255,255,255,0.15);
     border-radius: 16px; padding: 12px 10px 8px;
   }
   .m-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
-  .m-bar { width: 100%; background: rgba(255,255,255,0.45); border-radius: 5px 5px 2px 2px; min-height: 4px; }
+  .m-bar { width: 100%; background: rgba(255,255,255,0.42); border-radius: 4px 4px 2px 2px; min-height: 4px; }
   .m-bar.peak { background: #fff; box-shadow: 0 0 12px rgba(255,255,255,0.7); }
-  .m-lbl { font-size: 0.62rem; font-weight: 700; color: rgba(255,255,255,0.75); }
+  .m-lbl { font-size: 0.6rem; font-weight: 700; color: rgba(255,255,255,0.78); }
 
   /* Photo Grid */
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -282,8 +392,8 @@
     padding: 12px 14px;
     backdrop-filter: blur(10px);
   }
-  .s-card .s-val { font-size: 1.55rem; font-weight: 900; line-height: 1.1; }
-  .s-card .s-lbl { font-size: 0.74rem; color: rgba(255,255,255,0.78); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
+  .s-card .s-val { font-size: 1.5rem; font-weight: 900; line-height: 1.1; }
+  .s-card .s-lbl { font-size: 0.72rem; color: rgba(255,255,255,0.78); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
 
   /* BOTTOM SHARE BAR */
   .share-bar {
@@ -297,18 +407,18 @@
     flex: 1;
     appearance: none;
     border: 1px solid rgba(255,255,255,0.25);
-    background: rgba(0,0,0,0.32);
+    background: rgba(0,0,0,0.34);
     color: #fff;
     border-radius: 99px;
-    padding: 11px 10px;
+    padding: 11px 8px;
     font: inherit;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 5px;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
   }
@@ -351,13 +461,13 @@
     to   { transform: translateY(0); opacity: 1; }
   }
   .sheet-head { display: flex; justify-content: space-between; align-items: center; }
-  .sheet-head h3 { font-size: 1.05rem; font-weight: 800; }
+  .sheet-head h3 { font-size: 1.02rem; font-weight: 800; }
   .preview-wrap {
     display: flex; justify-content: center; background: #0d0714;
     border-radius: 16px; padding: 10px; border: 1px solid rgba(255,255,255,0.1);
   }
-  #previewCanvas { height: 220px; width: auto; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
-  .sheet-note { font-size: 0.78rem; color: var(--muted); text-align: center; line-height: 1.4; }
+  #previewCanvas { height: 215px; width: auto; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+  .sheet-note { font-size: 0.76rem; color: var(--muted); text-align: center; line-height: 1.4; }
   .sheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .sh-btn {
     border: 1px solid rgba(255,255,255,0.18);
@@ -366,7 +476,7 @@
     border-radius: 14px;
     padding: 12px 10px;
     font: inherit;
-    font-size: 0.86rem;
+    font-size: 0.84rem;
     font-weight: 700;
     cursor: pointer;
     display: flex; align-items: center; justify-content: center; gap: 6px;
@@ -385,7 +495,7 @@
     color: #fff;
     padding: 9px 16px;
     border-radius: 99px;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-weight: 600;
     opacity: 0;
     pointer-events: none;
@@ -400,16 +510,30 @@
 <div id="app">
   <!-- HOME SCREEN -->
   <main id="home">
-    <div class="badge"><span class="dot"></span> 100% Private &bull; On-Device</div>
+    <div class="badge"><span class="dot"></span> 100% Private &bull; JSON &amp; HTML</div>
     <h1>Your year on Instagram, played back.</h1>
-    <p class="subtitle">Drop your Instagram export ZIP and get animated Wrapped-style slides you can download in crisp 9:16 HD for Instagram Story &amp; WhatsApp Status.</p>
+    <p class="subtitle">Drop your Instagram export ZIP (JSON or HTML) and get animated Wrapped-style slides, interactive surprises, and crisp 9:16 HD Story exports.</p>
 
-    <div class="steps-card">
+    <div class="card">
+      <h2>Choose your recap experience</h2>
+      <div class="mode-grid" id="modeGrid">
+        <button class="mode-btn surprise active" data-mode="surprise" type="button">Surprise Me! (Random Mix Every Time)</button>
+        <button class="mode-btn" data-mode="all" type="button">All 6 Features</button>
+        <button class="mode-btn" data-mode="aura" type="button">Personality Aura</button>
+        <button class="mode-btn" data-mode="night" type="button">3 AM Scroll</button>
+        <button class="mode-btn" data-mode="streak" type="button">Streaks &amp; Wild Day</button>
+        <button class="mode-btn" data-mode="mystery" type="button">Tap-to-Reveal</button>
+        <button class="mode-btn" data-mode="time" type="button">Time on Earth</button>
+      </div>
+      <div class="mode-hint" id="modeHint">Every time you play or hit Remix, Surprise Mode picks a fresh random combo of slides, themes &amp; vibes.</div>
+    </div>
+
+    <div class="card steps-card">
       <h2>How to get your ZIP</h2>
       <ol>
-        <li>Open Instagram &rarr; <b>Accounts Center</b> &rarr; <b>Your information and permissions</b> &rarr; <b>Export your information</b>.</li>
-        <li>Choose <b>Export to device</b>, select <b>JSON</b> format (not HTML), and pick the last year.</li>
-        <li>When the ZIP downloads, select it below.</li>
+        <li>Instagram &rarr; <b>Accounts Center</b> &rarr; <b>Your information and permissions</b> &rarr; <b>Export your information</b>.</li>
+        <li>Choose <b>Export to device</b>, pick <b>JSON</b> (recommended) or <b>HTML</b>, and select the last year.</li>
+        <li>When the ZIP arrives, pick it below.</li>
       </ol>
     </div>
 
@@ -431,12 +555,15 @@
 
   <!-- STORY PLAYER -->
   <section id="player" aria-label="Recap player">
+    <canvas id="confettiCanvas"></canvas>
     <div class="noise-layer"></div>
     <div class="top-chrome">
       <div id="bars"></div>
       <div class="header-row">
         <div class="brand-tag"><span class="brand-dot"></span><span id="headerTitle">YEAR RECAP</span></div>
         <div class="header-controls">
+          <button class="icon-btn" id="remixBtn" type="button" title="Surprise Remix">&#8635;</button>
+          <button class="icon-btn" id="soundBtn" type="button" title="Toggle Sound">&#128266;</button>
           <button class="icon-btn" id="pauseBtn" type="button" title="Pause / Resume">&#10074;&#10074;</button>
           <button class="icon-btn" id="close" type="button" title="Close">&times;</button>
         </div>
@@ -462,7 +589,7 @@
     <div class="preview-wrap">
       <canvas id="previewCanvas" width="1080" height="1920"></canvas>
     </div>
-    <p class="sheet-note">Formatted in exact 9:16 vertical ratio so it fits Instagram Story &amp; WhatsApp Status without cropping or breaking.</p>
+    <p class="sheet-note">Exact 9:16 vertical ratio so it fits Instagram Story &amp; WhatsApp Status without cropping or breaking.</p>
     <div class="sheet-grid">
       <button class="sh-btn full" id="nativeShareBtn" type="button">Share to Instagram / WhatsApp / Apps</button>
       <button class="sh-btn" id="downloadPngBtn" type="button">&#8595; Download PNG</button>
@@ -487,19 +614,45 @@ const PALETTES = [
   ['#4f46e5', '#0891b2', '#0f172a'],
   ['#9333ea', '#e11d48', '#1a0b2e'],
   ['#047857', '#0d9488', '#052e2b'],
+  ['#b45309', '#be185d', '#1f0b24'],
+  ['#1d4ed8', '#7c3aed', '#0b1120'],
 ];
 
-// Robust matching across legacy & new Instagram export folder structures
+// Robust matching across legacy & new Instagram export layouts (JSON + HTML)
 const RULES = [
-  ['likes',    /(?:^|\/)likes\/liked_posts.*\.json$/i],
-  ['comments', /(?:^|\/)comments\/(post_comments|reels_comments).*\.json$/i],
-  ['posts',    /(?:^|\/)(?:media|content)\/posts(_\d+)?\.json$/i],
-  ['reels',    /(?:^|\/)(?:media|content)\/reels(_\d+)?\.json$/i],
-  ['stories',  /(?:^|\/)(?:media|content)\/stories(_\d+)?\.json$/i],
-  ['follows',  /(?:^|\/)followers_and_following\/following(_\d+)?\.json$/i],
-  ['messages', /(?:^|\/)messages\/inbox\/.+\/message_\d+\.json$/i],
-  ['profile',  /(?:^|\/)personal_information\/personal_information\.json$/i],
+  ['likes',    /(?:^|\/)likes\/liked_posts.*\.(json|html)$/i],
+  ['comments', /(?:^|\/)comments\/(post_comments|reels_comments).*\.(json|html)$/i],
+  ['posts',    /(?:^|\/)(?:media|content)\/posts(_\d+)?\.(json|html)$/i],
+  ['reels',    /(?:^|\/)(?:media|content)\/reels(_\d+)?\.(json|html)$/i],
+  ['stories',  /(?:^|\/)(?:media|content)\/stories(_\d+)?\.(json|html)$/i],
+  ['follows',  /(?:^|\/)followers_and_following\/following(_\d+)?\.(json|html)$/i],
+  ['messages', /(?:^|\/)messages\/inbox\/.+\/message_\d+\.(json|html)$/i],
+  ['profile',  /(?:^|\/)personal_information\/personal_information\.(json|html)$/i],
 ];
+
+const MODE_HINTS = {
+  surprise: 'Every time you play or hit Remix (↻), Surprise Mode picks a fresh random combo of slides, themes & vibes.',
+  all: 'Plays the full blockbuster recap with all 6 bonus features unlocked: Aura, 3 AM Scroll, Streaks, Mystery Reveal, Time on Earth & Sound.',
+  aura: 'Focuses on your Instagram Personality Archetype and core highlights.',
+  night: 'Reveals your 3 AM scrolling habits, peak hour of day, and weekend vs. weekday energy.',
+  streak: 'Exposes your wildest single day, longest active streak, and biggest ghost era.',
+  mystery: 'Hides your #1 creator and #1 busiest chat behind interactive tap-to-reveal confetti cards.',
+  time: 'Calculates your estimated screen time and compares it to real-world milestones.',
+};
+
+let selectedMode = 'surprise';
+let lastDataset = null;
+let paletteOffset = 0;
+
+// Mode selector buttons
+$('modeGrid').addEventListener('click', e => {
+  const btn = e.target.closest('.mode-btn');
+  if (!btn) return;
+  [...$('modeGrid').querySelectorAll('.mode-btn')].forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedMode = btn.dataset.mode;
+  $('modeHint').textContent = MODE_HINTS[selectedMode] || '';
+});
 
 function fixText(s) {
   if (typeof s !== 'string') return s;
@@ -509,7 +662,6 @@ function fixText(s) {
 function normMs(raw) {
   const n = Number(raw);
   if (!Number.isFinite(n) || n <= 0) return 0;
-  // Seconds (< 1e12) vs Milliseconds (>= 1e12)
   return n < 1e12 ? n * 1000 : n;
 }
 
@@ -562,7 +714,188 @@ function toast(msg) {
   toast._t = setTimeout(() => el.classList.remove('show'), 2300);
 }
 
-/* ==================== ZIP SCANNER ==================== */
+function fmtHour(h) {
+  const hr = ((h % 24) + 24) % 24;
+  if (hr === 0) return '12:00 AM';
+  if (hr === 12) return '12:00 PM';
+  return hr > 12 ? `${hr - 12}:00 PM` : `${hr}:00 AM`;
+}
+
+function fmtDateShort(dateKey) {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  return `${MONTHS[(m || 1) - 1]} ${d}`;
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ==================== WEB AUDIO SYNTH (ZERO MP3 FILES) ==================== */
+let soundOn = true;
+let audioCtx = null;
+
+function ensureAudio() {
+  if (!soundOn) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+
+function playChime(type = 'slide') {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const freqs = type === 'reveal' ? [523.25, 659.25, 783.99, 1046.5] : [392.0, 523.25];
+  freqs.forEach((f, idx) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type === 'reveal' ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(f, now + idx * 0.055);
+    gain.gain.setValueAtTime(0.001, now + idx * 0.055);
+    gain.gain.exponentialRampToValueAtTime(type === 'reveal' ? 0.09 : 0.04, now + idx * 0.055 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.34);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + idx * 0.055);
+    osc.stop(now + idx * 0.055 + 0.36);
+  });
+}
+
+$('soundBtn').onclick = e => {
+  e.stopPropagation();
+  soundOn = !soundOn;
+  $('soundBtn').innerHTML = soundOn ? '&#128266;' : '&#128263;';
+  toast(soundOn ? 'Sound effects ON' : 'Sound muted');
+};
+
+/* ==================== CONFETTI ENGINE ==================== */
+const confettiParticles = [];
+let confettiRaf = null;
+
+function burstConfetti() {
+  const canvas = $('confettiCanvas');
+  canvas.width = canvas.offsetWidth || 440;
+  canvas.height = canvas.offsetHeight || 800;
+  const colors = ['#f472b6', '#a78bfa', '#34d399', '#fbbf24', '#38bdf8', '#ffffff'];
+  for (let i = 0; i < 65; i++) {
+    confettiParticles.push({
+      x: canvas.width / 2 + (Math.random() - 0.5) * 90,
+      y: canvas.height * 0.45,
+      vx: (Math.random() - 0.5) * 12,
+      vy: -Math.random() * 11 - 4,
+      size: 6 + Math.random() * 7,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      rot: Math.random() * 360,
+      vrot: (Math.random() - 0.5) * 14,
+      life: 1,
+    });
+  }
+  if (!confettiRaf) tickConfetti();
+}
+
+function tickConfetti() {
+  const canvas = $('confettiCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (let i = confettiParticles.length - 1; i >= 0; i--) {
+    const p = confettiParticles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.35;
+    p.rot += p.vrot;
+    p.life -= 0.014;
+    if (p.life <= 0) {
+      confettiParticles.splice(i, 1);
+      continue;
+    }
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate((p.rot * Math.PI) / 180);
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+    ctx.restore();
+  }
+  if (confettiParticles.length > 0) {
+    confettiRaf = requestAnimationFrame(tickConfetti);
+  } else {
+    confettiRaf = null;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+}
+
+/* ==================== HTML PARSER ==================== */
+function parseHtmlDate(text) {
+  if (!text) return 0;
+  const m = text.match(/([A-Z][a-z]{2,8}\s+\d{1,2},?\s+\d{4}(?:\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:am|pm)?)?|\d{1,2}\s+[A-Z][a-z]{2,8}\s+\d{4}(?:,?\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:am|pm)?)?)/i);
+  if (!m) return 0;
+  const parsed = Date.parse(m[1].replace(/,/g, ''));
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
+function parseHtmlEntries(type, htmlText, path) {
+  const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+  const out = [];
+  let handle = '';
+
+  if (type === 'profile') {
+    const rows = [...doc.querySelectorAll('tr, div')];
+    for (const r of rows) {
+      const t = (r.textContent || '').trim();
+      if (/^username$/i.test(t) && r.nextElementSibling) {
+        handle = (r.nextElementSibling.textContent || '').trim().replace(/^@/, '');
+        break;
+      }
+    }
+    return { events: out, handle };
+  }
+
+  const pageTitle = (doc.querySelector('h1, title')?.textContent || '').trim();
+  const folderName = path.split('/').slice(-2, -1)[0]?.replace(/_[a-z0-9]{6,}$/i, '').replace(/_/g, ' ') || 'Chat';
+  const chatWho = pageTitle && !/^messages?$/i.test(pageTitle) ? pageTitle : folderName;
+
+  let blocks = [...doc.querySelectorAll('.pam, ._a6-g, ._3-95.uiBoxWhite, main > div > div')];
+  if (!blocks.length) blocks = [...doc.querySelectorAll('section, article, li, tr')];
+
+  for (const b of blocks) {
+    if (b.querySelector('.pam, ._a6-g')) continue;
+    const text = (b.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!text) continue;
+    const t = parseHtmlDate(text);
+    if (!t) continue;
+
+    let who = null;
+    if (type === 'messages') {
+      who = fixText(chatWho);
+    } else if (['likes', 'comments', 'follows'].includes(type)) {
+      const link = b.querySelector('a');
+      const rawWho = link ? link.textContent.trim() : b.querySelector('h2, ._a6-h')?.textContent?.trim();
+      if (rawWho && rawWho.length <= 45) who = fixText(rawWho.replace(/^@/, ''));
+    }
+
+    let uri = null;
+    if (type === 'posts') {
+      const img = b.querySelector('img[src]');
+      if (img) {
+        const src = img.getAttribute('src') || '';
+        if (/\.(jpe?g|png|webp)$/i.test(src)) uri = src.replace(/^\.?\//, '');
+      }
+    }
+    out.push({ type, t, who, uri });
+  }
+  return { events: out, handle };
+}
+
+/* ==================== ZIP SCANNER (JSON + HTML) ==================== */
 async function readZip(file) {
   setProgress('Opening ZIP archive…', 8);
   const zip = await JSZip.loadAsync(file);
@@ -570,11 +903,11 @@ async function readZip(file) {
   const matched = [];
   for (const [path, entry] of entries) {
     const rule = RULES.find(([, re]) => re.test(path));
-    if (rule) matched.push({ type: rule[0], path, entry });
+    if (rule) matched.push({ type: rule[0], path, entry, isHtml: /\.html$/i.test(path) });
   }
 
   if (!matched.length) {
-    throw new Error('No Instagram JSON files found inside this ZIP. Make sure you exported in JSON format (not HTML).');
+    throw new Error('No Instagram JSON or HTML activity files found inside this ZIP.');
   }
 
   const events = [];
@@ -582,20 +915,24 @@ async function readZip(file) {
   let skipped = 0;
 
   for (let i = 0; i < matched.length; i++) {
-    const { type, entry } = matched[i];
+    const { type, path, entry, isHtml } = matched[i];
     if (i % 4 === 0 || i === matched.length - 1) {
-      setProgress(`Scanning ${i + 1} of ${matched.length} data files…`, 12 + (i / matched.length) * 70);
+      setProgress(`Scanning ${i + 1} of ${matched.length} files (${isHtml ? 'HTML' : 'JSON'})…`, 12 + (i / matched.length) * 70);
       await new Promise(r => setTimeout(r, 0));
     }
 
-    let j;
-    try {
-      const txt = await entry.async('string');
-      j = JSON.parse(txt);
-    } catch {
-      skipped++;
+    let raw;
+    try { raw = await entry.async('string'); } catch { skipped++; continue; }
+
+    if (isHtml) {
+      const res = parseHtmlEntries(type, raw, path);
+      if (res.handle && !handle) handle = res.handle;
+      for (const ev of res.events) events.push(ev);
       continue;
     }
+
+    let j;
+    try { j = JSON.parse(raw); } catch { skipped++; continue; }
 
     if (type === 'profile') {
       const u = deepFind(j, n => n.Username?.value || (n.label === 'Username' && n.value));
@@ -612,10 +949,7 @@ async function readZip(file) {
       continue;
     }
 
-    const items = Array.isArray(j)
-      ? j
-      : (Object.values(j).find(Array.isArray) || [j]);
-
+    const items = Array.isArray(j) ? j : (Object.values(j).find(Array.isArray) || [j]);
     for (const it of items) {
       const rawT = getTime(it);
       const t = normMs(rawT);
@@ -632,12 +966,104 @@ async function readZip(file) {
   return { zip, events, handle, skipped };
 }
 
-/* ==================== BUILD SLIDES ==================== */
-let globalRecapMeta = { year: new Date().getFullYear(), handle: '', summaryItems: [], topMonth: '' };
+/* ==================== ANALYTICS & ARCHETYPE ==================== */
+function computeInsights(ev, of) {
+  const likesN = of('likes').length;
+  const commentsN = of('comments').length;
+  const postsN = of('posts').length;
+  const reelsN = of('reels').length;
+  const storiesN = of('stories').length;
+  const msgsN = of('messages').length;
+  const total = ev.length || 1;
 
-async function buildRecap({ zip, events, handle }) {
+  // Hourly & Weekday stats
+  const hourCounts = Array(24).fill(0);
+  const monthCounts = Array(12).fill(0);
+  const dayCounts = Array(7).fill(0);
+  const byDate = new Map();
+  let nightActions = 0;
+  let weekendActions = 0;
+
+  for (const e of ev) {
+    const d = new Date(e.t);
+    const h = d.getHours();
+    const dow = d.getDay();
+    hourCounts[h]++;
+    monthCounts[d.getMonth()]++;
+    dayCounts[dow]++;
+    if (h >= 0 && h < 5) nightActions++;
+    if (dow === 0 || dow === 6) weekendActions++;
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    byDate.set(key, (byDate.get(key) || 0) + 1);
+  }
+
+  const peakHour = hourCounts.indexOf(Math.max(...hourCounts));
+  const peakMonthIdx = monthCounts.indexOf(Math.max(...monthCounts));
+  const peakDayIdx = dayCounts.indexOf(Math.max(...dayCounts));
+
+  // Wildest single day
+  let wildestDay = null, wildestCount = 0;
+  for (const [k, v] of byDate.entries()) {
+    if (v > wildestCount) { wildestCount = v; wildestDay = k; }
+  }
+
+  // Longest active streak & biggest gap
+  const sortedDates = [...byDate.keys()].sort().map(k => new Date(k + 'T00:00:00').getTime());
+  let maxStreak = sortedDates.length ? 1 : 0, curStreak = 1;
+  let maxGap = 0;
+  for (let i = 1; i < sortedDates.length; i++) {
+    const diffDays = Math.round((sortedDates[i] - sortedDates[i - 1]) / 86400000);
+    if (diffDays === 1) {
+      curStreak++;
+      if (curStreak > maxStreak) maxStreak = curStreak;
+    } else if (diffDays > 1) {
+      if (diffDays - 1 > maxGap) maxGap = diffDays - 1;
+      curStreak = 1;
+    }
+  }
+
+  // Estimated Time on Earth (in minutes)
+  const estMins = Math.round((likesN * 2.5 + msgsN * 12 + commentsN * 35 + postsN * 90 + reelsN * 150 + storiesN * 45) / 60);
+  const estHours = Math.max(1, Math.round(estMins / 60));
+
+  // Personality Archetype
+  const nightRatio = nightActions / total;
+  const chatRatio = (msgsN + commentsN) / total;
+  const createRatio = (postsN + reelsN + storiesN) / total;
+  let archetype = { name: 'The Hype Man', tag: 'ENERGY GIVER', desc: 'Always showing up for friends with likes, vibes, and relentless support.' };
+  if (nightRatio >= 0.25) {
+    archetype = { name: 'The Night Owl', tag: 'AFTER HOURS', desc: 'While everyone else sleeps, your thumb is wide awake scrolling through the dark.' };
+  } else if (chatRatio >= 0.6) {
+    archetype = { name: 'The Yapper', tag: 'INBOX LEGEND', desc: 'Your DMs are basically a full-time podcast. Conversations never stop with you.' };
+  } else if (createRatio >= 0.14) {
+    archetype = { name: 'The Main Character', tag: 'STORYTELLER', desc: 'Living life out loud—posting moments, reels, and daily updates all year.' };
+  } else if (commentsN < 15 && postsN < 5 && likesN > 100) {
+    archetype = { name: 'The Silent Stalker', tag: 'OBSERVING IN HD', desc: 'Quietly watching every story, liking selectively, and leaving zero footprints.' };
+  }
+
+  const comparisons = [
+    `about ${Math.max(1, Math.round(estHours / 2))} full movies back-to-back`,
+    `roughly ${Math.max(1, Math.round(estHours / 3))} IPL cricket matches`,
+    `enough time to drive Pune → Goa ${Math.max(1, Math.round(estHours / 9))} times`,
+  ];
+
+  return {
+    hourCounts, monthCounts, dayCounts,
+    peakHour, peakMonthIdx, peakDayIdx,
+    nightActions, weekendPct: Math.round((weekendActions / total) * 100),
+    wildestDay, wildestCount, maxStreak, maxGap,
+    estHours, estComparison: comparisons[Math.floor(Math.random() * comparisons.length)],
+    archetype,
+  };
+}
+
+/* ==================== BUILD SLIDES ==================== */
+let globalRecapMeta = { year: new Date().getFullYear(), handle: '', summaryItems: [], topMonth: '', archetype: '' };
+
+async function buildRecap(dataset, mode) {
+  const { zip, events, handle } = dataset;
   if (!events.length) {
-    throw new Error('No dated activity found. Check that your export includes JSON activity files.');
+    throw new Error('No dated activity found. Check that your export includes JSON or HTML activity files.');
   }
 
   const years = events.map(e => new Date(e.t).getFullYear()).filter(y => y >= 2010 && y <= 2035);
@@ -646,67 +1072,132 @@ async function buildRecap({ zip, events, handle }) {
   const ev = events.filter(e => new Date(e.t).getFullYear() === year);
   const of = type => ev.filter(e => e.type === type);
 
-  const likesN = of('likes').length;
-  const commentsN = of('comments').length;
-  const postsN = of('posts').length;
-  const reelsN = of('reels').length;
-  const storiesN = of('stories').length;
-  const followsN = of('follows').length;
-  const msgsN = of('messages').length;
+  const likesTop = countBy(of('likes'), e => e.who).slice(0, 5);
+  const msgsTop = countBy(of('messages'), e => e.who).slice(0, 5);
+  const ins = computeInsights(ev, of);
 
-  const monthCounts = Array(12).fill(0);
-  const dayCounts = Array(7).fill(0);
-  for (const e of ev) {
-    const d = new Date(e.t);
-    monthCounts[d.getMonth()]++;
-    dayCounts[d.getDay()]++;
+  // Pick active feature set based on user choice (or random for Surprise Me)
+  let activeFeatures = new Set();
+  if (mode === 'all') {
+    ['aura', 'night', 'streak', 'mystery', 'time'].forEach(f => activeFeatures.add(f));
+  } else if (mode === 'surprise') {
+    const pool = shuffle(['aura', 'night', 'streak', 'mystery', 'time']);
+    pool.slice(0, 3 + Math.floor(Math.random() * 2)).forEach(f => activeFeatures.add(f));
+    paletteOffset = Math.floor(Math.random() * PALETTES.length);
+  } else {
+    activeFeatures.add(mode);
   }
-  const peakMonthIdx = monthCounts.indexOf(Math.max(...monthCounts));
-  const peakDayIdx = dayCounts.indexOf(Math.max(...dayCounts));
 
   globalRecapMeta = {
     year,
     handle,
-    topMonth: MONTHS[peakMonthIdx],
-    topDay: DAYS[peakDayIdx],
+    topMonth: MONTHS[ins.peakMonthIdx],
+    topDay: DAYS[ins.peakDayIdx],
     totalActions: ev.length,
+    archetype: ins.archetype.name,
     summaryItems: [
-      ['Likes', likesN],
-      ['Comments', commentsN],
-      ['Messages', msgsN],
-      ['Posts', postsN],
-      ['Reels', reelsN],
-      ['Stories', storiesN],
+      ['Likes', of('likes').length],
+      ['Comments', of('comments').length],
+      ['Messages', of('messages').length],
+      ['Posts', of('posts').length],
+      ['Reels', of('reels').length],
+      ['Stories', of('stories').length],
     ].filter(([, v]) => v > 0),
   };
 
   const slides = [
     {
       kind: 'intro',
-      kicker: handle ? `@${handle}` : 'INSTAGRAM EXPORT',
+      kicker: handle ? `@${handle}` : (mode === 'surprise' ? 'SURPRISE RECAP MIX' : 'INSTAGRAM EXPORT'),
       h: `Your ${year}\nUnwrapped`,
       big: `${ev.length.toLocaleString()}`,
-      p: 'total moments captured on your account this year. Tap right to explore, left to go back.',
+      p: mode === 'surprise'
+        ? 'A custom-remixed surprise edition. Tap right to explore or hit ↻ anytime for a fresh mix.'
+        : 'total moments captured this year. Tap right to go on, left to go back.',
     },
   ];
 
-  const addStat = (type, kicker, h, unit) => {
-    const n = of(type).length;
-    if (n > 0) slides.push({ kind: 'stat', kicker, h, big: n.toLocaleString(), p: unit });
-  };
-  const addTop = (type, kicker, h, unit) => {
-    const list = countBy(of(type), e => e.who).slice(0, 5);
-    if (list.length > 0) slides.push({ kind: 'rank', kicker, h, list, p: unit });
-  };
+  // Feature 1: Personality Archetype (Aura)
+  if (activeFeatures.has('aura')) {
+    slides.push({
+      kind: 'aura',
+      kicker: 'YOUR INSTAGRAM AURA',
+      h: ins.archetype.name,
+      badge: ins.archetype.tag,
+      traits: [
+        ['Peak Hour', fmtHour(ins.peakHour)],
+        ['Weekend Vibe', `${ins.weekendPct}%`],
+        ['Peak Month', MONTHS[ins.peakMonthIdx].slice(0, 3)],
+        ['Top Day', DAYS[ins.peakDayIdx].slice(0, 3)],
+      ],
+      p: ins.archetype.desc,
+    });
+  }
 
-  addStat('likes', 'LOVE GIVEN', 'You spread some love', 'posts and reels liked across the year.');
-  addTop('likes', 'TOP ACCOUNTS', 'Your favorite creators', 'Accounts whose posts you liked most.');
-  addStat('comments', 'CONVERSATIONS', 'You had things to say', 'comments written this year.');
-  addStat('posts', 'FEED MOMENTS', 'You shared your world', 'posts published to your feed.');
-  addStat('reels', 'SHORT VIDEO', 'Lights, camera, reel', 'reels shared with your audience.');
-  addStat('stories', 'DAILY LIFE', 'In the moment', 'stories posted throughout the year.');
+  // Feature 2: 3 AM Scroll / Night Owl
+  if (activeFeatures.has('night')) {
+    slides.push({
+      kind: 'night',
+      kicker: '3 AM SCROLL REPORT',
+      h: `Your brain peaks at ${fmtHour(ins.peakHour)}`,
+      big: ins.nightActions.toLocaleString(),
+      hourCounts: ins.hourCounts,
+      peakHour: ins.peakHour,
+      p: `actions between midnight and 5 AM. ${ins.weekendPct}% of your entire year happened on weekends.`,
+    });
+  }
 
-  // Load up to 9 photos from the ZIP
+  // Feature 3: Longest Streak & Wildest Day
+  if (activeFeatures.has('streak')) {
+    slides.push({
+      kind: 'streak',
+      kicker: 'STREAKS & CHAOS',
+      h: `${ins.maxStreak} days straight`,
+      big: `${ins.wildestCount}`,
+      traits: [
+        ['Wildest Day', ins.wildestDay ? fmtDateShort(ins.wildestDay) : '—'],
+        ['Biggest Gap', ins.maxGap > 0 ? `${ins.maxGap} days off` : 'Zero breaks'],
+      ],
+      p: `Your wildest single day was ${ins.wildestDay ? fmtDateShort(ins.wildestDay) : 'this year'} with ${ins.wildestCount} actions in 24 hours.`,
+    });
+  }
+
+  // Feature 4: Mystery Tap-to-Reveal Card
+  if (activeFeatures.has('mystery') && (msgsTop.length || likesTop.length)) {
+    const target = msgsTop.length ? msgsTop[0] : likesTop[0];
+    const isChat = Boolean(msgsTop.length);
+    slides.push({
+      kind: 'mystery',
+      kicker: 'TAP TO REVEAL',
+      h: isChat ? 'Your #1 person in DMs' : 'Your #1 favorite creator',
+      secret: target[0],
+      secretCount: target[1],
+      secretUnit: isChat ? 'messages exchanged' : 'likes given',
+      revealed: false,
+      p: 'Tap the mystery card to pop confetti and reveal who topped your year.',
+    });
+  }
+
+  // Feature 5: Time Spent on Earth
+  if (activeFeatures.has('time')) {
+    slides.push({
+      kind: 'stat',
+      kicker: 'TIME SPENT ON EARTH',
+      h: 'Hours spent tapping',
+      big: `~${ins.estHours}h`,
+      p: `That's roughly ${ins.estComparison}—estimated from your likes, comments, DMs, posts & reels.`,
+    });
+  }
+
+  // Core Ranked Slides
+  if (likesTop.length) {
+    slides.push({ kind: 'rank', kicker: 'TOP CREATORS', h: 'Accounts you liked most', list: likesTop, p: 'The feeds that owned your heart.' });
+  }
+  if (msgsTop.length) {
+    slides.push({ kind: 'rank', kicker: 'BUSIEST CHATS', h: 'Inside your inbox', list: msgsTop, p: 'Chats with the most messages exchanged.' });
+  }
+
+  // Photo Grid (if ZIP has images)
   const photos = [];
   if (zip) {
     for (const e of of('posts')) {
@@ -730,38 +1221,30 @@ async function buildRecap({ zip, events, handle }) {
       }
     }
   }
-  if (photos.length > 0) {
-    slides.push({
-      kind: 'photos',
-      kicker: 'PHOTO GRID',
-      h: 'Moments from your year',
-      photos,
-      p: 'A snapshot of the memories you shared.',
-    });
+  if (photos.length) {
+    slides.push({ kind: 'photos', kicker: 'PHOTO GRID', h: 'Moments from your year', photos, p: 'A snapshot of the memories you shared.' });
   }
 
-  addStat('follows', 'NEW CONNECTIONS', 'Your circle grew', 'accounts you followed and still follow.');
-  addStat('messages', 'DIRECT MESSAGES', 'Inside your inbox', 'messages sent and received.');
-  addTop('messages', 'BUSIEST CHATS', 'Your top people', 'Chats with the most messages exchanged.');
-
+  // Monthly Peak Chart
   slides.push({
     kind: 'month',
     kicker: 'PEAK ENERGY',
-    h: `${MONTHS[peakMonthIdx]} was your month`,
-    big: monthCounts[peakMonthIdx].toLocaleString(),
-    monthCounts,
-    peakMonthIdx,
-    p: `actions in ${MONTHS[peakMonthIdx]}. Your busiest day of the week was ${DAYS[peakDayIdx]}.`,
+    h: `${MONTHS[ins.peakMonthIdx]} was your month`,
+    big: ins.monthCounts[ins.peakMonthIdx].toLocaleString(),
+    monthCounts: ins.monthCounts,
+    peakMonthIdx: ins.peakMonthIdx,
+    p: `actions in ${MONTHS[ins.peakMonthIdx]}. Busiest day of the week: ${DAYS[ins.peakDayIdx]}.`,
   });
 
+  // Final Summary Poster
   slides.push({
     kind: 'summary',
-    kicker: handle ? `@${handle} • ${year}` : `${year} WRAPPED`,
+    kicker: handle ? `@${handle} • ${ins.archetype.name}` : `${year} WRAPPED • ${ins.archetype.name}`,
     h: `Your ${year} in numbers`,
     summaryItems: globalRecapMeta.summaryItems,
-    peakMonth: MONTHS[peakMonthIdx],
+    peakMonth: MONTHS[ins.peakMonthIdx],
     totalActions: ev.length,
-    p: 'Tap "Share Story" below to save or post in crisp 9:16 HD.',
+    p: 'Tap "Share Story" below to post in crisp 9:16 HD.',
   });
 
   return slides;
@@ -776,7 +1259,7 @@ let held = false;
 let timer = null;
 let downAt = 0;
 let startX = 0;
-const SLIDE_MS = 5500;
+const SLIDE_MS = 5800;
 
 function el(tag, text, cls) {
   const e = document.createElement(tag);
@@ -785,13 +1268,15 @@ function el(tag, text, cls) {
   return e;
 }
 
-function renderSlide(i) {
+function renderSlide(i, playSound = true) {
   cur = Math.max(0, Math.min(i, slides.length - 1));
   elapsed = 0;
   const s = slides[cur];
-  const pal = PALETTES[cur % PALETTES.length];
+  const pal = PALETTES[(cur + paletteOffset) % PALETTES.length];
   $('player').style.background = `linear-gradient(155deg, ${pal[0]} 0%, ${pal[1]} 52%, ${pal[2]} 100%)`;
   $('headerTitle').textContent = globalRecapMeta.handle ? `@${globalRecapMeta.handle}` : `${globalRecapMeta.year} RECAP`;
+
+  if (playSound) playChime('slide');
 
   const box = $('slide');
   box.style.animation = 'none';
@@ -802,7 +1287,55 @@ function renderSlide(i) {
   if (s.kicker) box.append(el('div', s.kicker, 'kicker'));
   box.append(el('h1', s.h));
 
+  if (s.badge) box.append(el('div', s.badge, 'archetype-pill'));
   if (s.big != null) box.append(el('div', s.big, 'big'));
+
+  if (s.traits) {
+    const tg = el('div', null, 'trait-grid');
+    s.traits.forEach(([lbl, val]) => {
+      const tb = el('div', null, 'trait-box');
+      tb.append(el('div', val, 't-val'), el('div', lbl, 't-lbl'));
+      tg.append(tb);
+    });
+    box.append(tg);
+  }
+
+  if (s.kind === 'mystery') {
+    const mc = el('div', null, 'mystery-card' + (s.revealed ? ' revealed' : ''));
+    mc.append(el('div', s.revealed ? 'UNLOCKED!' : 'TAP TO REVEAL', 'mystery-label'));
+    mc.append(el('div', s.secret, 'mystery-value'));
+    if (s.revealed) {
+      mc.append(el('div', `${s.secretCount.toLocaleString()} ${s.secretUnit}`, 'mystery-sub'));
+    }
+    mc.onclick = e => {
+      e.stopPropagation();
+      if (!s.revealed) {
+        s.revealed = true;
+        mc.classList.add('revealed');
+        mc.querySelector('.mystery-label').textContent = 'UNLOCKED!';
+        mc.append(el('div', `${s.secretCount.toLocaleString()} ${s.secretUnit}`, 'mystery-sub'));
+        burstConfetti();
+        playChime('reveal');
+      }
+    };
+    box.append(mc);
+  }
+
+  if (s.kind === 'night' && s.hourCounts) {
+    const maxH = Math.max(...s.hourCounts, 1);
+    const chart = el('div', null, 'month-chart');
+    // Group into 12 two-hour buckets so it looks crisp on mobile
+    for (let b = 0; b < 12; b++) {
+      const sum = s.hourCounts[b * 2] + s.hourCounts[b * 2 + 1];
+      const isPeak = Math.floor(s.peakHour / 2) === b;
+      const col = el('div', null, 'm-col');
+      const bar = el('div', null, 'm-bar' + (isPeak ? ' peak' : ''));
+      bar.style.height = `${Math.max(5, Math.round((sum / Math.max(maxH * 1.6, 1)) * 74))}px`;
+      col.append(bar, el('span', `${b * 2}`, 'm-lbl'));
+      chart.append(col);
+    }
+    box.append(chart);
+  }
 
   if (s.kind === 'rank' && s.list) {
     const maxVal = s.list[0][1] || 1;
@@ -876,7 +1409,7 @@ function startPlayer(list) {
     i.append(el('b'));
     return i;
   }));
-  renderSlide(0);
+  renderSlide(0, false);
   clearInterval(timer);
   timer = setInterval(() => {
     if (paused || held || $('modal').classList.contains('open')) return;
@@ -891,6 +1424,15 @@ function startPlayer(list) {
 }
 
 /* ==================== CONTROLS ==================== */
+$('remixBtn').onclick = async e => {
+  e.stopPropagation();
+  if (!lastDataset) return;
+  const built = await buildRecap(lastDataset, 'surprise');
+  startPlayer(built);
+  burstConfetti();
+  toast('Remixed with a fresh Surprise combo!');
+};
+
 $('pauseBtn').onclick = e => {
   e.stopPropagation();
   paused = !paused;
@@ -906,7 +1448,7 @@ $('close').onclick = e => {
 };
 
 $('player').onpointerdown = e => {
-  if (e.target.closest('button') || $('modal').classList.contains('open')) return;
+  if (e.target.closest('button') || e.target.closest('.mystery-card') || $('modal').classList.contains('open')) return;
   held = true;
   downAt = Date.now();
   startX = e.clientX;
@@ -971,9 +1513,8 @@ function drawSlideToCanvas(canvas, slideIndex) {
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
   const s = slides[slideIndex];
-  const pal = PALETTES[slideIndex % PALETTES.length];
+  const pal = PALETTES[(slideIndex + paletteOffset) % PALETTES.length];
 
-  // Rich gradient background
   const bg = ctx.createLinearGradient(0, 0, W, H);
   bg.addColorStop(0, pal[0]);
   bg.addColorStop(0.55, pal[1]);
@@ -981,7 +1522,6 @@ function drawSlideToCanvas(canvas, slideIndex) {
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Soft ambient circles
   ctx.save();
   ctx.globalAlpha = 0.22;
   ctx.fillStyle = '#ffffff';
@@ -990,13 +1530,11 @@ function drawSlideToCanvas(canvas, slideIndex) {
   ctx.beginPath(); ctx.arc(140, 1680, 380, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 
-  // Top Header
   ctx.fillStyle = 'rgba(255,255,255,0.9)';
   ctx.font = '800 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
   ctx.textBaseline = 'top';
   ctx.fillText(globalRecapMeta.handle ? `@${globalRecapMeta.handle.toUpperCase()}` : `INSTAGRAM ${globalRecapMeta.year} RECAP`, 84, 110);
 
-  // Top bar accent
   roundRect(ctx, 84, 164, 912, 8, 4);
   ctx.fillStyle = 'rgba(255,255,255,0.28)';
   ctx.fill();
@@ -1004,109 +1542,120 @@ function drawSlideToCanvas(canvas, slideIndex) {
   ctx.fillStyle = '#ffffff';
   ctx.fill();
 
-  let y = 300;
-  // Kicker
+  let y = 290;
   if (s.kicker) {
-    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.fillStyle = 'rgba(255,255,255,0.82)';
     ctx.font = '800 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     ctx.fillText(s.kicker.toUpperCase(), 84, y);
-    y += 72;
+    y += 70;
   }
 
-  // Title
   ctx.fillStyle = '#ffffff';
-  ctx.font = '900 88px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  y = wrapText(ctx, s.h, 84, y, 912, 102) + 34;
+  ctx.font = '900 86px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  y = wrapText(ctx, s.h, 84, y, 912, 100) + 28;
 
-  // Big Number
+  if (s.badge) {
+    roundRect(ctx, 84, y, 420, 72, 36);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '800 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText(s.badge, 120, y + 20);
+    y += 110;
+  }
+
   if (s.big != null) {
-    ctx.font = '900 200px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.font = '900 190px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     ctx.fillStyle = '#ffffff';
     ctx.fillText(s.big, 84, y);
-    y += 220;
+    y += 210;
   }
 
-  // Rank List
+  if (s.kind === 'mystery') {
+    roundRect(ctx, 84, y + 10, 912, 260, 36);
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '800 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(s.secret, 540, y + 90);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '600 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText(`${s.secretCount.toLocaleString()} ${s.secretUnit}`, 540, y + 165);
+    ctx.textAlign = 'left';
+    y += 310;
+  }
+
+  if (s.traits) {
+    const cw = 442, ch = 175, gap = 28;
+    s.traits.forEach(([lbl, val], idx) => {
+      const col = idx % 2, row = Math.floor(idx / 2);
+      const cx = 84 + col * (cw + gap);
+      const cy = y + row * (ch + gap);
+      roundRect(ctx, cx, cy, cw, ch, 28);
+      ctx.fillStyle = 'rgba(0,0,0,0.26)';
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 58px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(String(val), cx + 34, cy + 40);
+      ctx.fillStyle = 'rgba(255,255,255,0.78)';
+      ctx.font = '700 26px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(lbl.toUpperCase(), cx + 34, cy + 120);
+    });
+    y += Math.ceil(s.traits.length / 2) * (ch + gap) + 26;
+  }
+
   if (s.kind === 'rank' && s.list) {
     const maxV = s.list[0][1] || 1;
     s.list.slice(0, 5).forEach(([name, count], idx) => {
       roundRect(ctx, 84, y, 912, 128, 28);
       ctx.fillStyle = 'rgba(0,0,0,0.26)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
       ctx.fillStyle = '#ffffff';
       ctx.font = '700 38px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
       const label = `${idx + 1}. ${name}`;
-      const shortLabel = label.length > 26 ? label.slice(0, 25) + '…' : label;
-      ctx.fillText(shortLabel, 120, y + 26);
-
+      ctx.fillText(label.length > 26 ? label.slice(0, 25) + '…' : label, 120, y + 26);
       ctx.textAlign = 'right';
       ctx.fillText(count.toLocaleString(), 960, y + 26);
       ctx.textAlign = 'left';
-
       roundRect(ctx, 120, y + 86, 840, 14, 7);
       ctx.fillStyle = 'rgba(255,255,255,0.2)';
       ctx.fill();
       roundRect(ctx, 120, y + 86, Math.max(40, 840 * (count / maxV)), 14, 7);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
-
       y += 150;
     });
-    y += 16;
   }
 
-  // Month Chart
   if (s.kind === 'month' && s.monthCounts) {
     const cX = 84, cY = y + 20, cW = 912, cH = 340;
     roundRect(ctx, cX, cY, cW, cH, 32);
     ctx.fillStyle = 'rgba(0,0,0,0.22)';
     ctx.fill();
     const maxM = Math.max(...s.monthCounts, 1);
-    const barW = 54, gap = 18, startX = cX + 33;
     s.monthCounts.forEach((v, idx) => {
       const h = Math.max(18, Math.round((v / maxM) * 230));
-      const bx = startX + idx * (barW + gap);
+      const bx = cX + 33 + idx * 72;
       const by = cY + 275 - h;
-      roundRect(ctx, bx, by, barW, h, 10);
+      roundRect(ctx, bx, by, 54, h, 10);
       ctx.fillStyle = idx === s.peakMonthIdx ? '#ffffff' : 'rgba(255,255,255,0.42)';
       ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,0.8)';
       ctx.font = '700 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(M_SHORT[idx], bx + barW / 2, cY + 292);
+      ctx.fillText(M_SHORT[idx], bx + 27, cY + 292);
     });
     ctx.textAlign = 'left';
-    y = cY + cH + 40;
+    y = cY + cH + 36;
   }
 
-  // Photo Grid
-  if (s.kind === 'photos' && s.photos) {
-    const size = 290, gap = 21, sx = 84;
-    s.photos.slice(0, 9).forEach((p, idx) => {
-      const col = idx % 3, row = Math.floor(idx / 3);
-      const px = sx + col * (size + gap);
-      const py = y + row * (size + gap);
-      ctx.save();
-      roundRect(ctx, px, py, size, size, 24);
-      ctx.clip();
-      const iw = p.img.naturalWidth || 1, ih = p.img.naturalHeight || 1;
-      const scale = Math.max(size / iw, size / ih);
-      const dw = iw * scale, dh = ih * scale;
-      ctx.drawImage(p.img, px + (size - dw) / 2, py + (size - dh) / 2, dw, dh);
-      ctx.restore();
-      roundRect(ctx, px, py, size, size, 24);
-      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-      ctx.lineWidth = 4;
-      ctx.stroke();
-    });
-    y += Math.ceil(Math.min(9, s.photos.length) / 3) * (size + gap) + 30;
-  }
-
-  // Summary Grid
   if (s.kind === 'summary' && s.summaryItems) {
     const cw = 442, ch = 200, gap = 28;
     s.summaryItems.slice(0, 6).forEach(([lbl, val], idx) => {
@@ -1116,10 +1665,6 @@ function drawSlideToCanvas(canvas, slideIndex) {
       roundRect(ctx, cx, cy, cw, ch, 30);
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
       ctx.fillStyle = '#ffffff';
       ctx.font = '900 76px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
       ctx.fillText(val.toLocaleString(), cx + 34, cy + 44);
@@ -1130,14 +1675,12 @@ function drawSlideToCanvas(canvas, slideIndex) {
     y += Math.ceil(Math.min(6, s.summaryItems.length) / 2) * (ch + gap) + 30;
   }
 
-  // Description
   if (s.p) {
-    ctx.fillStyle = 'rgba(255,255,255,0.88)';
-    ctx.font = '500 40px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    wrapText(ctx, s.p, 84, Math.min(y + 10, 1520), 912, 56);
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.font = '500 38px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    wrapText(ctx, s.p, 84, Math.min(y + 10, 1520), 912, 54);
   }
 
-  // Clean Footer
   ctx.fillStyle = 'rgba(255,255,255,0.68)';
   ctx.font = '700 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
   ctx.fillText(`YEAR RECAP • ${globalRecapMeta.year}`, 84, 1785);
@@ -1165,14 +1708,10 @@ async function shareCanvas(canvas, filename) {
   canvas.toBlob(async blob => {
     if (!blob) return toast('Could not prepare image.');
     const file = new File([blob], filename, { type: 'image/png' });
-    const caption = `My ${globalRecapMeta.year} Instagram Recap — ${globalRecapMeta.totalActions.toLocaleString()} moments!`;
+    const caption = `My ${globalRecapMeta.year} Instagram Recap — ${globalRecapMeta.archetype} (${globalRecapMeta.totalActions.toLocaleString()} moments)!`;
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
-        await navigator.share({
-          files: [file],
-          title: `My ${globalRecapMeta.year} Instagram Recap`,
-          text: caption,
-        });
+        await navigator.share({ files: [file], title: `My ${globalRecapMeta.year} Instagram Recap`, text: caption });
         toast('Opened share sheet!');
         return;
       } catch (err) {
@@ -1184,7 +1723,6 @@ async function shareCanvas(canvas, filename) {
   }, 'image/png', 1.0);
 }
 
-/* ==================== SHARE / DOWNLOAD EVENTS ==================== */
 $('dlBtn').onclick = e => {
   e.stopPropagation();
   const c = $('previewCanvas');
@@ -1203,25 +1741,17 @@ $('shareBtn').onclick = e => {
 $('closeModal').onclick = () => $('modal').classList.remove('open');
 $('modal').onclick = e => { if (e.target === $('modal')) $('modal').classList.remove('open'); };
 
-$('nativeShareBtn').onclick = () => {
-  shareCanvas($('previewCanvas'), `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.png`);
-};
-$('downloadPngBtn').onclick = () => {
-  downloadCanvas($('previewCanvas'), `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.png`);
-};
+$('nativeShareBtn').onclick = () => shareCanvas($('previewCanvas'), `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.png`);
+$('downloadPngBtn').onclick = () => downloadCanvas($('previewCanvas'), `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.png`);
 $('downloadSummaryBtn').onclick = () => {
   const sumIdx = slides.length - 1;
   drawSlideToCanvas($('previewCanvas'), sumIdx);
   downloadCanvas($('previewCanvas'), `insta-recap-${globalRecapMeta.year}-summary.png`);
 };
 $('copyCaptionBtn').onclick = async () => {
-  const text = `My ${globalRecapMeta.year} Instagram Recap\n${globalRecapMeta.totalActions.toLocaleString()} total actions • Peak month: ${globalRecapMeta.topMonth}`;
-  try {
-    await navigator.clipboard.writeText(text);
-    toast('Caption copied!');
-  } catch {
-    toast('Copy not supported on this browser.');
-  }
+  const text = `My ${globalRecapMeta.year} Instagram Recap\nAura: ${globalRecapMeta.archetype}\n${globalRecapMeta.totalActions.toLocaleString()} total actions • Peak month: ${globalRecapMeta.topMonth}`;
+  try { await navigator.clipboard.writeText(text); toast('Caption copied!'); }
+  catch { toast('Copy not supported on this browser.'); }
 };
 
 /* ==================== FILE & DEMO LOADERS ==================== */
@@ -1229,8 +1759,8 @@ $('file').onchange = async e => {
   const f = e.target.files && e.target.files[0];
   if (!f) return;
   try {
-    const data = await readZip(f);
-    const built = await buildRecap(data);
+    lastDataset = await readZip(f);
+    const built = await buildRecap(lastDataset, selectedMode);
     startPlayer(built);
   } catch (err) {
     setProgress('Could not read ZIP: ' + (err.message || 'Unknown error.'), 0);
@@ -1242,9 +1772,10 @@ $('demo').onclick = async () => {
   const y = new Date().getFullYear();
   const add = (type, n, who = []) => {
     for (let i = 0; i < n; i++) {
+      const hour = i % 3 === 0 ? 1 : (10 + (i % 12));
       events.push({
         type,
-        t: new Date(y, (i * i + i) % 12, 1 + (i % 27)).getTime(),
+        t: new Date(y, (i * i + i) % 12, 1 + (i % 27), hour, (i * 7) % 60).getTime(),
         who: who.length ? who[i % who.length] : null,
       });
     }
@@ -1256,7 +1787,8 @@ $('demo').onclick = async () => {
   add('stories', 146);
   add('follows', 87);
   add('messages', 2680, ['Aarav', 'College Squad', 'Sneha', 'Gym Bros', 'Rohan']);
-  const built = await buildRecap({ zip: null, events, handle: 'demo_account' });
+  lastDataset = { zip: null, events, handle: 'demo_account' };
+  const built = await buildRecap(lastDataset, selectedMode);
   startPlayer(built);
 };
 </script>
