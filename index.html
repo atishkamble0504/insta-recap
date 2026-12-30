@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your Year Recap</title>
+<meta name="claude:search" content="A year recap viewer for Instagram data exports. You pick your export ZIP and watch story-style slides of your likes, comments, posts, follows and messages. Similar in idea to YouTube Recap or Spotify Wrapped.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:system-ui,sans-serif;background:#140b1f;color:#fff;display:flex;justify-content:center}
+main{width:100%;max-width:430px;height:100%;display:flex;flex-direction:column;justify-content:center;padding:20px;gap:16px}
+h1{font-size:2.4rem;line-height:1.1}
+p,li{line-height:1.5;color:#d9cfe6}ol{padding-left:20px}
+button,.pick{font:inherit;font-weight:700;border:0;border-radius:99px;padding:14px;text-align:center;cursor:pointer;background:#fff;color:#140b1f}
+.ghost{background:transparent;color:#fff;border:1px solid #ffffff66}
+#file{position:absolute;opacity:0;width:1px}
+#player{position:fixed;inset:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);margin:auto;max-width:430px;display:none;flex-direction:column;padding:14px 24px;user-select:none;touch-action:manipulation}
+#bars{display:flex;gap:4px}#bars i{flex:1;height:3px;background:#ffffff44}#bars b{display:block;height:100%;width:0;background:#fff}
+#slide{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;overflow:auto}
+#slide p,#slide li{color:#fff;font-size:1.15rem;overflow-wrap:anywhere}
+.big{font-size:4.5rem;font-weight:900;line-height:1}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+#close{position:relative;z-index:2;align-self:flex-end;background:none;color:#fff;padding:8px}
+</style>
+</head>
+<body>
+<main id="home">
+<h1>Your year on Instagram, played back</h1>
+<p>Your file is read on this device only. Nothing is uploaded.</p>
+<ol>
+<li>In Instagram, open Accounts Center, then “Export your information”.</li>
+<li>Export to your device, choose <b>JSON</b> format and the last year.</li>
+<li>When the ZIP arrives, pick it below.</li>
+</ol>
+<label class="pick">Choose export ZIP<input type="file" id="file" accept=".zip"></label>
+<button class="ghost" id="demo">Watch a demo with sample numbers</button>
+<p id="status" role="status"></p>
+</main>
+<div id="player"><div id="bars"></div><button id="close">Close</button><div id="slide"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const MONTHS='January February March April May June July August September October November December'.split(' ');
+const RULES=[['likes',/likes\/liked_posts.*\.json$/],['comments',/comments\/(post_comments|reels_comments).*\.json$/],['posts',/(media|content)\/posts(_\d+)?\.json$/],['reels',/(media|content)\/reels\.json$/],['stories',/(media|content)\/stories\.json$/],['follows',/followers_and_following\/following\.json$/],['messages',/messages\/inbox\/.+\/message_\d+\.json$/]];
+const fix=s=>{try{return decodeURIComponent(escape(s))}catch(e){return s}};
+
+function find(o,test){if(!o||typeof o!=='object')return;const r=test(o);if(r)return r;for(const v of Object.values(o)){const x=find(v,test);if(x)return x}}
+const timeOf=o=>find(o,n=>n.timestamp||n.creation_timestamp);
+const ownerOf=o=>find(o,n=>n['Media Owner']?.value||(n.label==='Username'&&n.value))||o.title||o.string_list_data?.[0]?.value;
+
+async function readZip(f){
+  const zip=await JSZip.loadAsync(f),events=[];
+  for(const [path,entry] of Object.entries(zip.files)){
+    const rule=RULES.find(r=>r[1].test(path));if(!rule)continue;
+    const type=rule[0],j=JSON.parse(await entry.async('string'));
+    if(type==='messages'){
+      const who=fix(j.title||'Chat');
+      for(const m of j.messages||[])events.push({type,t:m.timestamp_ms,who});
+      continue;
+    }
+    const items=Array.isArray(j)?j:Object.values(j).find(Array.isArray)||[j];
+    for(const it of items){
+      const t=timeOf(it);if(!t)continue;
+      const who=['likes','comments','follows'].includes(type)?ownerOf(it):null;
+      const uri=type==='posts'?find(it,n=>/\.(jpe?g|png|webp)$/i.test(n.uri||'')&&n.uri):null;
+      events.push({type,t:t*1000,who:who&&fix(who),uri});
+    }
+  }
+  return {zip,events};
+}
+
+const count=(list,key)=>{const m=new Map();for(const e of list){const k=key(e);if(k!=null&&k!=='')m.set(k,(m.get(k)||0)+1)}return [...m].sort((a,b)=>b[1]-a[1])};
+
+async function build({zip,events}){
+  if(!events.length)throw Error('No activity found. Check that the export is in JSON format, not HTML.');
+  const years=events.map(e=>new Date(e.t).getFullYear());
+  const now=new Date().getFullYear();
+  const year=years.includes(now)?now:years.reduce((a,b)=>Math.max(a,b));
+  const ev=events.filter((e,i)=>years[i]===year);
+  const of=t=>ev.filter(e=>e.type===t);
+  const s=[{h:'Your '+year,p:'Tap right to go on, left to go back. Hold to pause.'}];
+  const stat=(type,title,unit)=>{const n=of(type).length;if(n)s.push({h:title,big:n,p:unit})};
+  const top=(type,title)=>{const l=count(of(type),e=>e.who).slice(0,5);if(l.length)s.push({h:title,list:l})};
+  stat('likes','You spread some love','posts liked');
+  top('likes','Accounts you liked most');
+  stat('comments','You had things to say','comments written');
+  stat('posts','You shared','posts published');
+  stat('reels','Lights, camera','reels published');
+  stat('stories','Your days, in stories','stories posted');
+  const photos=[];
+  for(const e of of('posts')){
+    if(photos.length===9)break;
+    const file=e.uri&&zip&&(zip.file(e.uri)||zip.file(new RegExp(e.uri.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$'))[0]);
+    if(file)photos.push(URL.createObjectURL(await file.async('blob')));
+  }
+  if(photos.length)s.push({h:'Moments from your year',photos});
+  stat('follows','Your circle grew','accounts you followed and still follow');
+  stat('messages','Inside your inbox','messages sent and received');
+  top('messages','Your busiest chats');
+  const month=count(ev,e=>new Date(e.t).getMonth())[0];
+  s.push({h:'Your most active month',big:MONTHS[month[0]],p:month[1]+' actions'});
+  s.push({h:year+' wrapped',list:['likes','comments','posts','reels','stories','messages'].map(t=>[t,of(t).length]).filter(x=>x[1]),p:'Screenshot this to share it.'});
+  return s;
+}
+
+const COLORS=['#7b2ff7,#f107a3','#0f766e,#1e3a8a','#c2410c,#9d174d','#4338ca,#0e7490'];
+let slides=[],cur=0,elapsed=0,held=false,timer,downAt;
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function show(i){
+  cur=Math.max(0,Math.min(i,slides.length-1));elapsed=0;
+  const s=slides[cur],box=$('slide');box.replaceChildren(el('h1',s.h));
+  if(s.big!=null)box.append(el('div',s.big.toLocaleString(),'big'));
+  if(s.list){const o=el('ol');s.list.forEach(([k,n])=>o.append(el('li',k+': '+n.toLocaleString())));box.append(o)}
+  if(s.photos){const g=el('div',null,'grid');s.photos.forEach(u=>{const m=el('img');m.src=u;m.alt='Your post';g.append(m)});box.append(g)}
+  if(s.p)box.append(el('p',s.p));
+  $('player').style.background='linear-gradient(160deg,'+COLORS[cur%4]+')';
+  [...$('bars').children].forEach((b,n)=>b.firstChild.style.width=n<cur?'100%':'0');
+}
+function play(list){
+  slides=list;$('home').style.display='none';$('player').style.display='flex';
+  $('bars').replaceChildren(...list.map(()=>{const i=el('i');i.append(el('b'));return i}));
+  show(0);clearInterval(timer);
+  timer=setInterval(()=>{if(held)return;elapsed+=50;$('bars').children[cur].firstChild.style.width=Math.min(100,elapsed/50)+'%';if(elapsed>=5000&&cur<slides.length-1)show(cur+1)},50);
+}
+$('player').onpointerdown=e=>{if(e.target.id!=='close'){held=true;downAt=Date.now()}};
+$('player').onpointerup=e=>{if(!held)return;held=false;if(Date.now()-downAt<300)show(cur+(e.clientX<innerWidth/2?-1:1))};
+$('player').onpointercancel=()=>held=false;
+document.onkeydown=e=>{if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1)};
+$('close').onclick=()=>{clearInterval(timer);$('player').style.display='none';$('home').style.display='';$('file').value=''};
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;$('status').textContent='Reading your year…';
+  try{play(await build(await readZip(f)));$('status').textContent=''}
+  catch(err){$('status').textContent='Could not read this file. '+err.message}
+};
+$('demo').onclick=async()=>{
+  const events=[],y=new Date().getFullYear();
+  const add=(type,n,who=[])=>{for(let i=0;i<n;i++)events.push({type,t:new Date(y,(i*i)%12,5).getTime(),who:who[(i*i)%who.length||0]})};
+  add('likes',842,['sample_travel','sample_food','sample_space']);add('comments',96);add('posts',14);add('stories',120);add('messages',2310,['Sample Friend','Sample Group']);
+  play(await build({events}));
+};
+</script>
+</body>
+</html>
