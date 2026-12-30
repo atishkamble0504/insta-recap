@@ -711,8 +711,8 @@
     <div id="slide"></div>
 
     <div class="share-bar">
-      <button class="s-btn" id="dlBtn" type="button">&#8595; Save HD</button>
-      <button class="s-btn primary" id="shareBtn" type="button">&#8599; Share Story</button>
+      <button class="s-btn" id="dlBtn" type="button">&#8595; Download PNG</button>
+      <button class="s-btn primary" id="dlVideoBtn" type="button">&#127909; Video + Sound</button>
     </div>
   </section>
 </div>
@@ -729,8 +729,8 @@
     </div>
     <p class="sheet-note">Exact 9:16 vertical ratio so it fits Instagram Story &amp; WhatsApp Status without cropping or breaking.</p>
     <div class="sheet-grid">
-      <button class="sh-btn full" id="nativeShareBtn" type="button">Share to Instagram / WhatsApp / Apps</button>
-      <button class="sh-btn" id="downloadPngBtn" type="button">&#8595; Download HD</button>
+      <button class="sh-btn full" id="modalVideoBtn" type="button">&#127909; Download Video + Sound (9:16)</button>
+      <button class="sh-btn" id="downloadPngBtn" type="button">&#8595; Download PNG</button>
       <button class="sh-btn" id="downloadSummaryBtn" type="button">&#9733; Summary Poster</button>
       <button class="sh-btn full" id="copyCaptionBtn" type="button" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);">Copy Share Caption</button>
     </div>
@@ -1950,39 +1950,144 @@ async function universalShare(canvas, filename) {
   universalDownload(canvas, filename);
 }
 
+/* ==================== VIDEO + SOUND RECORDER ==================== */
+let isRecordingVideo = false;
+async function recordRecapVideoWithSound() {
+  if (isRecordingVideo) return toast('Already recording video… please wait.');
+  if (typeof MediaRecorder === 'undefined') {
+    toast('Video recording is not supported on this browser. Saving PNG instead.');
+    const c = $('previewCanvas');
+    drawSlideToCanvas(c, cur);
+    return universalDownload(c, `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.png`);
+  }
+
+  isRecordingVideo = true;
+  paused = true;
+  $('pauseBtn').innerHTML = '&#9654;';
+  const vBtn = $('dlVideoBtn');
+  const origLabel = vBtn ? vBtn.innerHTML : '';
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1920;
+
+  const videoStream = canvas.captureStream(30);
+  const ctx = ensureAudio();
+  let audioDest = null;
+  let tracks = [...videoStream.getVideoTracks()];
+  if (ctx && typeof ctx.createMediaStreamDestination === 'function') {
+    audioDest = ctx.createMediaStreamDestination();
+    tracks.push(...audioDest.stream.getAudioTracks());
+  }
+
+  const combinedStream = new MediaStream(tracks);
+  const mimeCandidates = [
+    'video/mp4;codecs=avc1,mp4a.40.2',
+    'video/mp4',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm',
+  ];
+  const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+  const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+
+  const chunks = [];
+  const recorder = new MediaRecorder(combinedStream, mimeType ? { mimeType } : undefined);
+  recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+  const done = new Promise(resolve => {
+    recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType || `video/${ext}` }));
+  });
+
+  const chimeIntoVideo = (type = 'slide') => {
+    if (!ctx || !audioDest) return;
+    const now = ctx.currentTime;
+    const freqs = type === 'reveal' ? [523.25, 659.25, 783.99, 1046.5] : [392.0, 523.25];
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type === 'reveal' ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(f, now + idx * 0.055);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.055);
+      gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.055 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.34);
+      osc.connect(gain);
+      gain.connect(audioDest);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.055);
+      osc.stop(now + idx * 0.055 + 0.36);
+    });
+  };
+
+  try {
+    recorder.start();
+    toast('Recording video with sound… keep this tab open.');
+    const slideDurationMs = 2800;
+    for (let i = 0; i < slides.length; i++) {
+      if (vBtn) vBtn.textContent = `Recording ${i + 1}/${slides.length}…`;
+      drawSlideToCanvas(canvas, i);
+      chimeIntoVideo(slides[i].kind === 'mystery' ? 'reveal' : 'slide');
+      await new Promise(r => setTimeout(r, slideDurationMs));
+    }
+
+    recorder.stop();
+    const blob = await done;
+    const filename = `insta-recap-${globalRecapMeta.year}.${ext}`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast(`Saved ${ext.toUpperCase()} video with sound!`);
+  } catch (err) {
+    toast('Could not record video on this browser.');
+  } finally {
+    isRecordingVideo = false;
+    if (vBtn) vBtn.innerHTML = origLabel;
+  }
+}
+
 $('dlBtn').onclick = e => {
   e.stopPropagation();
   const c = $('previewCanvas');
   drawSlideToCanvas(c, cur);
-  universalDownload(c, `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.jpg`);
-};
-
-$('shareBtn').onclick = e => {
-  e.stopPropagation();
+  // Open download modal showing preview + PNG / Video+Sound / Summary options
   paused = true;
   $('pauseBtn').innerHTML = '&#9654;';
-  const c = $('previewCanvas');
-  const fname = `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.jpg`;
-  drawSlideToCanvas(c, cur);
-  prepareShareAssets(c, fname);
-
-  const note = $('modal').querySelector('.sheet-note');
-  if (note) {
-    note.textContent = isInAppBrowser()
-      ? 'Tip: You are in an in-app browser. For direct Instagram Story sharing, open this link in Chrome or Safari—or tap Download below.'
-      : 'Exact 9:16 vertical ratio (HD JPEG) so it fits Instagram Story & WhatsApp Status without cropping or breaking.';
-  }
+  prepareShareAssets(c, `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.png`);
   $('modal').classList.add('open');
+};
+
+$('dlVideoBtn').onclick = e => {
+  e.stopPropagation();
+  recordRecapVideoWithSound();
 };
 
 $('closeModal').onclick = () => $('modal').classList.remove('open');
 $('modal').onclick = e => { if (e.target === $('modal')) $('modal').classList.remove('open'); };
 
-$('nativeShareBtn').onclick = () => {
-  universalShare($('previewCanvas'), readyShareName || `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.jpg`);
+$('modalVideoBtn').onclick = () => {
+  $('modal').classList.remove('open');
+  recordRecapVideoWithSound();
 };
 $('downloadPngBtn').onclick = () => {
-  universalDownload($('previewCanvas'), readyShareName || `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.jpg`);
+  const c = $('previewCanvas');
+  drawSlideToCanvas(c, cur);
+  c.toBlob(blob => {
+    if (!blob) return universalDownload(c, `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.png`);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2500);
+    toast('Saved HD PNG (1080×1920)!');
+  }, 'image/png', 1.0);
 };
 $('downloadSummaryBtn').onclick = () => {
   const sumIdx = slides.length - 1;
