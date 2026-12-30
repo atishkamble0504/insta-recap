@@ -642,6 +642,83 @@
     background: linear-gradient(180deg, #211430 0%, #160d21 100%);
     border-color: rgba(255,255,255,0.18);
   }
+
+  /* ===== CLEAN SCREEN RECORD MODE ===== */
+  #player.rec-mode .header-row,
+  #player.rec-mode .share-bar {
+    opacity: 0;
+    pointer-events: none;
+    height: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  #player.rec-mode .top-chrome { gap: 0; }
+  #player.rec-mode #bars { opacity: 0.92; }
+
+  #recPrompt {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 4, 14, 0.84);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+    padding: 20px;
+  }
+  #recPrompt.open { display: flex; }
+  .rec-card {
+    width: 100%;
+    max-width: 360px;
+    background: linear-gradient(180deg, #211430 0%, #160d21 100%);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 26px;
+    padding: 22px 20px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.65);
+    animation: sheetUp 0.22s ease;
+  }
+  .rec-card h3 { font-size: 1.15rem; font-weight: 900; }
+  .rec-card p { font-size: 0.9rem; line-height: 1.45; color: var(--muted); }
+  .rec-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    align-self: center;
+    background: rgba(239,68,68,0.18);
+    border: 1px solid rgba(239,68,68,0.45);
+    color: #fca5a5;
+    padding: 5px 12px;
+    border-radius: 99px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+  .rec-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  #recCountdown {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 45;
+    font-size: 6rem;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 12px 40px rgba(0,0,0,0.65);
+    background: rgba(13,7,20,0.45);
+    backdrop-filter: blur(4px);
+    pointer-events: none;
+  }
+  #recCountdown.show { display: flex; }
 </style>
 </head>
 <body>
@@ -712,7 +789,7 @@
 
     <div class="share-bar">
       <button class="s-btn" id="dlBtn" type="button">&#8595; Download PNG</button>
-      <button class="s-btn primary" id="dlVideoBtn" type="button">&#127909; Video + Sound</button>
+      <button class="s-btn primary" id="recModeBtn" type="button">&#127909; Screen Record</button>
     </div>
   </section>
 </div>
@@ -729,13 +806,28 @@
     </div>
     <p class="sheet-note">Exact 9:16 vertical ratio so it fits Instagram Story &amp; WhatsApp Status without cropping or breaking.</p>
     <div class="sheet-grid">
-      <button class="sh-btn full" id="modalVideoBtn" type="button">&#127909; Download Video + Sound (9:16)</button>
+      <button class="sh-btn full" id="modalRecBtn" type="button">&#127909; Start Screen Record Mode (Clean Fullscreen)</button>
       <button class="sh-btn" id="downloadPngBtn" type="button">&#8595; Download PNG</button>
       <button class="sh-btn" id="downloadSummaryBtn" type="button">&#9733; Summary Poster</button>
       <button class="sh-btn full" id="copyCaptionBtn" type="button" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);">Copy Share Caption</button>
     </div>
   </div>
 </div>
+
+<!-- SCREEN RECORD PROMPT -->
+<div id="recPrompt" role="dialog" aria-modal="true" aria-label="Screen record mode">
+  <div class="rec-card">
+    <div class="rec-badge"><span class="rec-dot"></span> Clean Fullscreen Mode</div>
+    <h3>Ready to record?</h3>
+    <p>Start your phone&rsquo;s built-in <b>Screen Recorder</b>, then tap <b>Start</b>.</p>
+    <p style="font-size:0.78rem;color:rgba(255,255,255,0.58);">All buttons will hide and every slide will auto-play from start to finish with smooth animations, confetti &amp; sound. Tap anywhere to exit early.</p>
+    <div class="rec-actions">
+      <button class="pick" id="recStartBtn" type="button" style="width:100%;">Start</button>
+      <button class="btn btn-ghost" id="recCancelBtn" type="button" style="width:100%;padding:12px;">Cancel</button>
+    </div>
+  </div>
+</div>
+<div id="recCountdown">3</div>
 
 <div id="toast"></div>
 
@@ -1594,6 +1686,11 @@ $('player').onpointerdown = e => {
 $('player').onpointerup = e => {
   if (!held) return;
   held = false;
+  if (recModeActive) {
+    exitRecMode(false);
+    toast('Exited Screen Record Mode.');
+    return;
+  }
   const dx = e.clientX - startX;
   const dt = Date.now() - downAt;
   if (Math.abs(dx) > 48) {
@@ -1950,129 +2047,169 @@ async function universalShare(canvas, filename) {
   universalDownload(canvas, filename);
 }
 
-/* ==================== VIDEO + SOUND RECORDER ==================== */
-let isRecordingVideo = false;
-async function recordRecapVideoWithSound() {
-  if (isRecordingVideo) return toast('Already recording video… please wait.');
-  if (typeof MediaRecorder === 'undefined') {
-    toast('Video recording is not supported on this browser. Saving PNG instead.');
-    const c = $('previewCanvas');
-    drawSlideToCanvas(c, cur);
-    return universalDownload(c, `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.png`);
+/* ==================== CLEAN SCREEN RECORD MODE (MOBILE + DESKTOP AUTO) ==================== */
+let recModeActive = false;
+let deskRecorder = null;
+let deskStream = null;
+let deskChunks = [];
+
+function isMobileDevice() {
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+}
+
+function exitRecMode(showDoneToast = false) {
+  if (!recModeActive) return;
+  recModeActive = false;
+  $('player').classList.remove('rec-mode');
+
+  // Stop desktop auto-recorder cleanly if active
+  if (deskRecorder && deskRecorder.state !== 'inactive') {
+    deskRecorder.stop();
   }
 
-  isRecordingVideo = true;
-  paused = true;
-  $('pauseBtn').innerHTML = '&#9654;';
-  const vBtn = $('dlVideoBtn');
-  const origLabel = vBtn ? vBtn.innerHTML : '';
-
-  const canvas = document.createElement('canvas');
-  canvas.width = 1080;
-  canvas.height = 1920;
-
-  const videoStream = canvas.captureStream(30);
-  const ctx = ensureAudio();
-  let audioDest = null;
-  let tracks = [...videoStream.getVideoTracks()];
-  if (ctx && typeof ctx.createMediaStreamDestination === 'function') {
-    audioDest = ctx.createMediaStreamDestination();
-    tracks.push(...audioDest.stream.getAudioTracks());
+  if (document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
   }
 
-  const combinedStream = new MediaStream(tracks);
-  const mimeCandidates = [
-    'video/mp4;codecs=avc1,mp4a.40.2',
-    'video/mp4',
-    'video/webm;codecs=vp9,opus',
-    'video/webm;codecs=vp8,opus',
-    'video/webm',
-  ];
-  const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
-  const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
-
-  const chunks = [];
-  const recorder = new MediaRecorder(combinedStream, mimeType ? { mimeType } : undefined);
-  recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-
-  const done = new Promise(resolve => {
-    recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType || `video/${ext}` }));
-  });
-
-  const chimeIntoVideo = (type = 'slide') => {
-    if (!ctx || !audioDest) return;
-    const now = ctx.currentTime;
-    const freqs = type === 'reveal' ? [523.25, 659.25, 783.99, 1046.5] : [392.0, 523.25];
-    freqs.forEach((f, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type === 'reveal' ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(f, now + idx * 0.055);
-      gain.gain.setValueAtTime(0.001, now + idx * 0.055);
-      gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.055 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.34);
-      osc.connect(gain);
-      gain.connect(audioDest);
-      gain.connect(ctx.destination);
-      osc.start(now + idx * 0.055);
-      osc.stop(now + idx * 0.055 + 0.36);
-    });
-  };
-
-  try {
-    recorder.start();
-    toast('Recording video with sound… keep this tab open.');
-    const slideDurationMs = 2800;
-    for (let i = 0; i < slides.length; i++) {
-      if (vBtn) vBtn.textContent = `Recording ${i + 1}/${slides.length}…`;
-      drawSlideToCanvas(canvas, i);
-      chimeIntoVideo(slides[i].kind === 'mystery' ? 'reveal' : 'slide');
-      await new Promise(r => setTimeout(r, slideDurationMs));
-    }
-
-    recorder.stop();
-    const blob = await done;
-    const filename = `insta-recap-${globalRecapMeta.year}.${ext}`;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    toast(`Saved ${ext.toUpperCase()} video with sound!`);
-  } catch (err) {
-    toast('Could not record video on this browser.');
-  } finally {
-    isRecordingVideo = false;
-    if (vBtn) vBtn.innerHTML = origLabel;
+  if (showDoneToast) {
+    toast(deskStream
+      ? 'Recording finished! Saving your video file…'
+      : 'Recap finished! Stop your screen recorder and post to Stories/Reels.');
   }
 }
+
+function openRecPrompt() {
+  paused = true;
+  $('pauseBtn').innerHTML = '&#9654;';
+  $('modal').classList.remove('open');
+  $('recPrompt').classList.add('open');
+}
+
+async function beginScreenRecordPlayback() {
+  $('recPrompt').classList.remove('open');
+  deskChunks = [];
+  deskStream = null;
+  deskRecorder = null;
+
+  // Desktop Bonus: trigger native browser "Allow / Share Tab" popup
+  if (!isMobileDevice() && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && typeof MediaRecorder !== 'undefined') {
+    try {
+      deskStream = await navigator.mediaDevices.getDisplayMedia({
+        video: { displaySurface: 'browser', frameRate: 30 },
+        audio: true
+      });
+      const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
+        .find(m => MediaRecorder.isTypeSupported(m)) || '';
+      const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+      deskRecorder = new MediaRecorder(deskStream, mime ? { mimeType: mime } : undefined);
+
+      deskRecorder.ondataavailable = e => {
+        if (e.data && e.data.size > 0) deskChunks.push(e.data);
+      };
+      deskRecorder.onstop = () => {
+        const blob = new Blob(deskChunks, { type: mime || `video/${ext}` });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `insta-recap-${globalRecapMeta.year}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        if (deskStream) {
+          deskStream.getTracks().forEach(t => t.stop());
+          deskStream = null;
+        }
+        toast(`Saved ${ext.toUpperCase()} recap video!`);
+      };
+
+      // If user clicks browser's native "Stop sharing" button early
+      deskStream.getVideoTracks()[0].onended = () => exitRecMode(false);
+      deskRecorder.start();
+    } catch (err) {
+      toast('Recording cancelled. You can still use Clean Fullscreen Mode.');
+      return;
+    }
+  } else {
+    // Mobile: request fullscreen where supported
+    if ($('player').requestFullscreen) {
+      try { await $('player').requestFullscreen(); } catch {}
+    }
+  }
+
+  // Brief 3-2-1 countdown so user has a moment after starting recorder
+  const cd = $('recCountdown');
+  cd.classList.add('show');
+  for (let n = 3; n >= 1; n--) {
+    cd.textContent = String(n);
+    await new Promise(r => setTimeout(r, 650));
+  }
+  cd.classList.remove('show');
+
+  // Enter clean fullscreen recording mode & auto-play from slide 0
+  recModeActive = true;
+  paused = false;
+  $('pauseBtn').innerHTML = '&#10074;&#10074;';
+  $('player').classList.add('rec-mode');
+
+  // Reset mystery cards so the reveal can animate cleanly during recording
+  slides.forEach(sl => { if (sl.kind === 'mystery') sl.revealed = false; });
+
+  renderSlide(0, true);
+  clearInterval(timer);
+  timer = setInterval(() => {
+    if (paused || held || $('modal').classList.contains('open')) return;
+    elapsed += 50;
+    const bar = $('bars').children[cur];
+    if (bar) bar.firstChild.style.width = Math.min(100, (elapsed / SLIDE_MS) * 100) + '%';
+
+    // Auto-reveal mystery card halfway through its slide during Screen Record Mode
+    if (recModeActive && slides[cur] && slides[cur].kind === 'mystery' && !slides[cur].revealed && elapsed >= 1800) {
+      slides[cur].revealed = true;
+      const mc = $('slide').querySelector('.mystery-card');
+      if (mc) {
+        mc.classList.add('revealed');
+        const lbl = mc.querySelector('.mystery-label');
+        if (lbl) lbl.textContent = 'UNLOCKED!';
+        mc.append(el('div', `${slides[cur].secretCount.toLocaleString()} ${slides[cur].secretUnit}`, 'mystery-sub'));
+        burstConfetti();
+        playChime('reveal');
+      }
+    }
+
+    if (elapsed >= SLIDE_MS) {
+      if (cur < slides.length - 1) {
+        renderSlide(cur + 1, true);
+      } else {
+        paused = true;
+        $('pauseBtn').innerHTML = '&#9654;';
+        if (recModeActive) exitRecMode(true);
+      }
+    }
+  }, 50);
+}
+
+$('recModeBtn').onclick = e => {
+  e.stopPropagation();
+  openRecPrompt();
+};
+$('recCancelBtn').onclick = () => $('recPrompt').classList.remove('open');
+$('recStartBtn').onclick = () => beginScreenRecordPlayback();
 
 $('dlBtn').onclick = e => {
   e.stopPropagation();
   const c = $('previewCanvas');
   drawSlideToCanvas(c, cur);
-  // Open download modal showing preview + PNG / Video+Sound / Summary options
   paused = true;
   $('pauseBtn').innerHTML = '&#9654;';
   prepareShareAssets(c, `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.png`);
   $('modal').classList.add('open');
 };
 
-$('dlVideoBtn').onclick = e => {
-  e.stopPropagation();
-  recordRecapVideoWithSound();
-};
-
 $('closeModal').onclick = () => $('modal').classList.remove('open');
 $('modal').onclick = e => { if (e.target === $('modal')) $('modal').classList.remove('open'); };
 
-$('modalVideoBtn').onclick = () => {
-  $('modal').classList.remove('open');
-  recordRecapVideoWithSound();
-};
+$('modalRecBtn').onclick = () => openRecPrompt();
 $('downloadPngBtn').onclick = () => {
   const c = $('previewCanvas');
   drawSlideToCanvas(c, cur);
