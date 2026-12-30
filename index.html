@@ -18,7 +18,17 @@
     --safe-bottom: env(safe-area-inset-bottom, 0px);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; width: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif; }
+  html, body {
+    height: 100%;
+    height: 100dvh;
+    min-height: -webkit-fill-available;
+    width: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
 
   body::before, body::after {
     content: "";
@@ -37,7 +47,8 @@
     z-index: 1;
     width: 100%;
     height: 100%;
-    max-width: 440px;
+    height: 100dvh;
+    max-width: min(100vw, 480px);
     margin: 0 auto;
     display: flex;
     flex-direction: column;
@@ -48,10 +59,12 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    padding: calc(18px + var(--safe-top)) 20px calc(20px + var(--safe-bottom));
-    gap: 14px;
+    justify-content: safe center;
+    padding: calc(clamp(12px, 2.5dvh, 22px) + var(--safe-top)) clamp(14px, 4.5vw, 22px) calc(clamp(14px, 2.5dvh, 24px) + var(--safe-bottom));
+    gap: clamp(10px, 2dvh, 16px);
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
   }
   .badge {
     display: inline-flex;
@@ -69,7 +82,7 @@
   }
   .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px #34d399; }
   #home h1 {
-    font-size: 2.15rem;
+    font-size: clamp(1.65rem, 6.2vw, 2.25rem);
     line-height: 1.06;
     font-weight: 900;
     letter-spacing: -0.03em;
@@ -196,12 +209,13 @@
     position: fixed;
     inset: 0;
     margin: 0 auto;
-    max-width: 440px;
+    max-width: min(100vw, 480px);
     width: 100%;
     height: 100%;
+    height: 100dvh;
     display: none;
     flex-direction: column;
-    padding: calc(12px + var(--safe-top)) 16px calc(14px + var(--safe-bottom));
+    padding: calc(clamp(8px, 1.8dvh, 14px) + var(--safe-top)) clamp(12px, 4vw, 18px) calc(clamp(10px, 1.8dvh, 16px) + var(--safe-bottom));
     user-select: none;
     touch-action: manipulation;
     overflow: hidden;
@@ -257,12 +271,15 @@
     position: relative;
     z-index: 3;
     flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: 13px;
-    padding: 14px 6px;
+    justify-content: safe center;
+    gap: clamp(8px, 1.8dvh, 14px);
+    padding: clamp(8px, 2dvh, 16px) 4px;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
     animation: slideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1);
   }
   @keyframes slideIn {
@@ -277,13 +294,14 @@
     color: rgba(255,255,255,0.82);
   }
   #slide h1 {
-    font-size: 2.05rem;
+    font-size: clamp(1.45rem, 6vw, 2.1rem);
     line-height: 1.08;
     font-weight: 900;
     letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
   }
   .big {
-    font-size: clamp(3.2rem, 13.5vw, 4.9rem);
+    font-size: clamp(2.4rem, min(13vw, 9dvh), 4.9rem);
     font-weight: 900;
     line-height: 0.96;
     letter-spacing: -0.04em;
@@ -445,14 +463,17 @@
   #modal.open { display: flex; }
   .sheet {
     width: 100%;
-    max-width: 420px;
+    max-width: min(100%, 440px);
+    max-height: calc(100dvh - 28px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     background: #1a1026;
     border: 1px solid rgba(255,255,255,0.16);
     border-radius: 26px;
-    padding: 18px;
+    padding: clamp(12px, 3vw, 18px);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: clamp(8px, 1.8dvh, 12px);
     box-shadow: 0 20px 60px rgba(0,0,0,0.6);
     animation: sheetUp 0.24s ease;
   }
@@ -504,6 +525,123 @@
     white-space: nowrap;
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Adaptive rules for short, narrow, foldable & landscape screens */
+  #previewCanvas { height: min(32dvh, 220px); max-width: 100%; width: auto; }
+  @media (max-width: 350px) {
+    .mode-grid, .summary-grid, .trait-grid { grid-template-columns: 1fr; }
+    .s-btn { font-size: 0.74rem; padding: 10px 6px; }
+  }
+  @media (max-height: 660px) {
+    .month-chart { height: 86px; padding: 8px 8px 6px; }
+    .mystery-card { padding: 18px 14px; }
+    .rank-item { padding: 7px 10px; }
+    .desc { font-size: 0.92rem; }
+  }
+  @media (min-width: 600px) {
+    #app, #player {
+      border-left: 1px solid rgba(255,255,255,0.08);
+      border-right: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 0 60px rgba(0,0,0,0.55);
+    }
+  }
+
+  /* ===== UI POLISH & FRIENDLY VISUAL HIERARCHY ===== */
+  body::before {
+    animation: driftA 14s ease-in-out infinite alternate;
+  }
+  body::after {
+    animation: driftB 16s ease-in-out infinite alternate;
+  }
+  @keyframes driftA {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(40px, 30px) scale(1.12); }
+  }
+  @keyframes driftB {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(-35px, -25px) scale(1.1); }
+  }
+
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,0.095), rgba(255,255,255,0.045));
+    border: 1px solid rgba(255,255,255,0.16);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.14);
+  }
+  .mode-btn {
+    border-radius: 15px;
+    padding: 11px 12px;
+    background: rgba(255,255,255,0.065);
+    border: 1px solid rgba(255,255,255,0.14);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+  .mode-btn:hover {
+    background: rgba(255,255,255,0.11);
+    border-color: rgba(255,255,255,0.28);
+  }
+  .mode-btn.surprise {
+    padding: 12px 14px;
+    font-size: 0.86rem;
+    letter-spacing: 0.01em;
+  }
+  .pick {
+    padding: 15px 20px;
+    font-size: 1rem;
+    letter-spacing: 0.01em;
+    box-shadow: 0 12px 30px rgba(236,72,153,0.34), inset 0 1px 0 rgba(255,255,255,0.35);
+    transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  }
+  .pick:hover { filter: brightness(1.06); box-shadow: 0 14px 34px rgba(236,72,153,0.44); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.12); }
+
+  /* Nicer numbered steps */
+  .steps-card ol { list-style: none; padding-left: 0; counter-reset: step; gap: 8px; }
+  .steps-card li {
+    counter-increment: step;
+    position: relative;
+    padding-left: 28px;
+  }
+  .steps-card li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(236,72,153,0.35);
+  }
+
+  /* Polished Player & Cards */
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    transition: transform 0.14s ease, background 0.16s ease;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.22); }
+  .rank-item, .trait-box, .s-card {
+    box-shadow: 0 6px 18px rgba(0,0,0,0.16), inset 0 1px 0 rgba(255,255,255,0.1);
+  }
+  .mystery-card {
+    box-shadow: 0 14px 36px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.12);
+  }
+  .s-btn {
+    padding: 12px 10px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.22);
+    transition: transform 0.14s ease, background 0.16s ease;
+  }
+  .s-btn:hover { background: rgba(0,0,0,0.48); }
+  .s-btn.primary:hover { background: #f3f0f8; }
+  .sheet {
+    background: linear-gradient(180deg, #211430 0%, #160d21 100%);
+    border-color: rgba(255,255,255,0.18);
+  }
 </style>
 </head>
 <body>
@@ -514,20 +652,6 @@
     <h1>Your year on Instagram, played back.</h1>
     <p class="subtitle">Drop your Instagram export ZIP (JSON or HTML) and get animated Wrapped-style slides, interactive surprises, and crisp 9:16 HD Story exports.</p>
 
-    <div class="card">
-      <h2>Choose your recap experience</h2>
-      <div class="mode-grid" id="modeGrid">
-        <button class="mode-btn surprise active" data-mode="surprise" type="button">Surprise Me! (Random Mix Every Time)</button>
-        <button class="mode-btn" data-mode="all" type="button">All 6 Features</button>
-        <button class="mode-btn" data-mode="aura" type="button">Personality Aura</button>
-        <button class="mode-btn" data-mode="night" type="button">3 AM Scroll</button>
-        <button class="mode-btn" data-mode="streak" type="button">Streaks &amp; Wild Day</button>
-        <button class="mode-btn" data-mode="mystery" type="button">Tap-to-Reveal</button>
-        <button class="mode-btn" data-mode="time" type="button">Time on Earth</button>
-      </div>
-      <div class="mode-hint" id="modeHint">Every time you play or hit Remix, Surprise Mode picks a fresh random combo of slides, themes &amp; vibes.</div>
-    </div>
-
     <div class="card steps-card">
       <h2>How to get your ZIP</h2>
       <ol>
@@ -537,12 +661,26 @@
       </ol>
     </div>
 
+    <div class="card">
+      <h2>Choose your recap experience</h2>
+      <div class="mode-grid" id="modeGrid">
+        <button class="mode-btn surprise active" data-mode="surprise" type="button">✨ Surprise Me! (Random Mix Every Time)</button>
+        <button class="mode-btn" data-mode="all" type="button">🔥 All 6 Features</button>
+        <button class="mode-btn" data-mode="aura" type="button">🪐 Personality Aura</button>
+        <button class="mode-btn" data-mode="night" type="button">🌙 3 AM Scroll</button>
+        <button class="mode-btn" data-mode="streak" type="button">⚡ Streaks &amp; Wild Day</button>
+        <button class="mode-btn" data-mode="mystery" type="button">🎁 Tap-to-Reveal</button>
+        <button class="mode-btn" data-mode="time" type="button">⏳ Time on Earth</button>
+      </div>
+      <div class="mode-hint" id="modeHint">Every time you play or hit Remix, Surprise Mode picks a fresh random combo of slides, themes &amp; vibes.</div>
+    </div>
+
     <div class="actions">
       <label class="pick">
         Choose export ZIP
         <input type="file" id="file" accept=".zip,application/zip,application/x-zip-compressed">
       </label>
-      <button class="btn btn-ghost" id="demo" type="button">Watch demo with sample data</button>
+      <button class="btn btn-ghost" id="demo" type="button">▶️ Watch demo with sample data</button>
     </div>
 
     <div id="progressWrap" role="status" aria-live="polite">
@@ -573,7 +711,7 @@
     <div id="slide"></div>
 
     <div class="share-bar">
-      <button class="s-btn" id="dlBtn" type="button">&#8595; Save PNG</button>
+      <button class="s-btn" id="dlBtn" type="button">&#8595; Save HD</button>
       <button class="s-btn primary" id="shareBtn" type="button">&#8599; Share Story</button>
     </div>
   </section>
@@ -592,7 +730,7 @@
     <p class="sheet-note">Exact 9:16 vertical ratio so it fits Instagram Story &amp; WhatsApp Status without cropping or breaking.</p>
     <div class="sheet-grid">
       <button class="sh-btn full" id="nativeShareBtn" type="button">Share to Instagram / WhatsApp / Apps</button>
-      <button class="sh-btn" id="downloadPngBtn" type="button">&#8595; Download PNG</button>
+      <button class="sh-btn" id="downloadPngBtn" type="button">&#8595; Download HD</button>
       <button class="sh-btn" id="downloadSummaryBtn" type="button">&#9733; Summary Poster</button>
       <button class="sh-btn full" id="copyCaptionBtn" type="button" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);">Copy Share Caption</button>
     </div>
@@ -1575,21 +1713,44 @@ function drawSlideToCanvas(canvas, slideIndex) {
   }
 
   if (s.kind === 'mystery') {
-    roundRect(ctx, 84, y + 10, 912, 260, 36);
-    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    roundRect(ctx, 84, y + 10, 912, 280, 36);
+    ctx.fillStyle = s.revealed ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.36)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.save();
+    if (!s.revealed) ctx.setLineDash([18, 12]);
+    ctx.strokeStyle = s.revealed ? 'rgba(255,255,255,0.72)' : 'rgba(253,230,138,0.7)';
     ctx.lineWidth = 4;
     ctx.stroke();
-    ctx.fillStyle = '#fde68a';
-    ctx.font = '800 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.restore();
+
     ctx.textAlign = 'center';
-    ctx.fillText(s.secret, 540, y + 90);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '600 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    ctx.fillText(`${s.secretCount.toLocaleString()} ${s.secretUnit}`, 540, y + 165);
+    if (s.revealed) {
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '800 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText('UNLOCKED!', 540, y + 54);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 58px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const secText = s.secret.length > 22 ? s.secret.slice(0, 21) + '…' : s.secret;
+      ctx.fillText(secText, 540, y + 114);
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.font = '600 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(`${s.secretCount.toLocaleString()} ${s.secretUnit}`, 540, y + 200);
+    } else {
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '800 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText('SECRET REVEAL • TEASER', 540, y + 54);
+      ctx.save();
+      ctx.filter = 'blur(18px)';
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.font = '900 62px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText('XXXXXXXXXX', 540, y + 118);
+      ctx.restore();
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = '600 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText('Tap the card in the recap to unlock!', 540, y + 210);
+    }
     ctx.textAlign = 'left';
-    y += 310;
+    y += 330;
   }
 
   if (s.traits) {
@@ -1689,64 +1850,145 @@ function drawSlideToCanvas(canvas, slideIndex) {
   ctx.textAlign = 'left';
 }
 
-function downloadCanvas(canvas, filename) {
-  canvas.toBlob(blob => {
-    if (!blob) return toast('Could not generate image.');
-    const url = URL.createObjectURL(blob);
+/* ==================== UNIVERSAL CROSS-BROWSER SHARE & SAVE ==================== */
+let readyShareFile = null;
+let readyShareDataUrl = null;
+let readyShareName = '';
+
+function isInAppBrowser() {
+  const ua = navigator.userAgent || '';
+  return /FBAN|FBAV|Instagram|WhatsApp|Telegram|Line|Snapchat|WebView|; wv\)/i.test(ua);
+}
+
+// Pre-generate JPEG File & DataURL right when the Share modal opens so user-gesture timing is preserved
+function prepareShareAssets(canvas, filename) {
+  readyShareFile = null;
+  const safeName = filename.replace(/\.png$/i, '.jpg');
+  readyShareName = safeName;
+  try {
+    readyShareDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+  } catch {
+    readyShareDataUrl = null;
+  }
+
+  const mime = 'image/jpeg';
+  if (canvas.toBlob) {
+    canvas.toBlob(blob => {
+      if (blob && typeof File === 'function') {
+        try {
+          readyShareFile = new File([blob], safeName, { type: mime });
+        } catch {
+          readyShareFile = null;
+        }
+      }
+    }, mime, 0.95);
+  }
+}
+
+function universalDownload(canvas, filename) {
+  const safeName = filename.replace(/\.png$/i, '.jpg');
+  const triggerLink = url => {
     const a = document.createElement('a');
     a.href = url;
-    a.download = filename;
+    a.download = safeName;
+    a.rel = 'noopener';
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-    toast('Saved HD PNG (1080×1920)!');
-  }, 'image/png', 1.0);
+  };
+
+  if (canvas.toBlob) {
+    canvas.toBlob(blob => {
+      if (!blob) return fallbackDataUrl(canvas, safeName);
+      const url = URL.createObjectURL(blob);
+      triggerLink(url);
+      setTimeout(() => URL.revokeObjectURL(url), 2500);
+      toast(isInAppBrowser()
+        ? 'If download did not start, open in Chrome/Safari or long-press the preview.'
+        : 'Saved HD 9:16 image!');
+    }, 'image/jpeg', 0.95);
+  } else {
+    fallbackDataUrl(canvas, safeName);
+  }
 }
 
-async function shareCanvas(canvas, filename) {
-  canvas.toBlob(async blob => {
-    if (!blob) return toast('Could not prepare image.');
-    const file = new File([blob], filename, { type: 'image/png' });
-    const caption = `My ${globalRecapMeta.year} Instagram Recap — ${globalRecapMeta.archetype} (${globalRecapMeta.totalActions.toLocaleString()} moments)!`;
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+function fallbackDataUrl(canvas, safeName) {
+  try {
+    const dataUrl = readyShareDataUrl || canvas.toDataURL('image/jpeg', 0.95);
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = safeName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    if (isInAppBrowser()) window.open(dataUrl, '_blank');
+    toast('Saved — or long-press the image to save!');
+  } catch {
+    toast('Could not save on this browser. Please take a screenshot.');
+  }
+}
+
+async function universalShare(canvas, filename) {
+  // Tier 1: Native OS Share Sheet (files ONLY — required for Instagram Stories)
+  if (readyShareFile && typeof navigator.share === 'function') {
+    const canShareFiles = typeof navigator.canShare === 'function'
+      ? navigator.canShare({ files: [readyShareFile] })
+      : true;
+
+    if (canShareFiles) {
       try {
-        await navigator.share({ files: [file], title: `My ${globalRecapMeta.year} Instagram Recap`, text: caption });
+        await navigator.share({ files: [readyShareFile] });
         toast('Opened share sheet!');
         return;
       } catch (err) {
         if (err && err.name === 'AbortError') return;
       }
     }
-    downloadCanvas(canvas, filename);
-    toast('Saved PNG — upload it to Instagram Story or WhatsApp Status!');
-  }, 'image/png', 1.0);
+  }
+
+  // Tier 2: Automatic HD download fallback
+  universalDownload(canvas, filename);
 }
 
 $('dlBtn').onclick = e => {
   e.stopPropagation();
   const c = $('previewCanvas');
   drawSlideToCanvas(c, cur);
-  downloadCanvas(c, `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.png`);
+  universalDownload(c, `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.jpg`);
 };
 
 $('shareBtn').onclick = e => {
   e.stopPropagation();
   paused = true;
   $('pauseBtn').innerHTML = '&#9654;';
-  drawSlideToCanvas($('previewCanvas'), cur);
+  const c = $('previewCanvas');
+  const fname = `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.jpg`;
+  drawSlideToCanvas(c, cur);
+  prepareShareAssets(c, fname);
+
+  const note = $('modal').querySelector('.sheet-note');
+  if (note) {
+    note.textContent = isInAppBrowser()
+      ? 'Tip: You are in an in-app browser. For direct Instagram Story sharing, open this link in Chrome or Safari—or tap Download below.'
+      : 'Exact 9:16 vertical ratio (HD JPEG) so it fits Instagram Story & WhatsApp Status without cropping or breaking.';
+  }
   $('modal').classList.add('open');
 };
 
 $('closeModal').onclick = () => $('modal').classList.remove('open');
 $('modal').onclick = e => { if (e.target === $('modal')) $('modal').classList.remove('open'); };
 
-$('nativeShareBtn').onclick = () => shareCanvas($('previewCanvas'), `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.png`);
-$('downloadPngBtn').onclick = () => downloadCanvas($('previewCanvas'), `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.png`);
+$('nativeShareBtn').onclick = () => {
+  universalShare($('previewCanvas'), readyShareName || `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.jpg`);
+};
+$('downloadPngBtn').onclick = () => {
+  universalDownload($('previewCanvas'), readyShareName || `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.jpg`);
+};
 $('downloadSummaryBtn').onclick = () => {
   const sumIdx = slides.length - 1;
-  drawSlideToCanvas($('previewCanvas'), sumIdx);
-  downloadCanvas($('previewCanvas'), `insta-recap-${globalRecapMeta.year}-summary.png`);
+  const c = $('previewCanvas');
+  drawSlideToCanvas(c, sumIdx);
+  universalDownload(c, `insta-recap-${globalRecapMeta.year}-summary.jpg`);
 };
 $('copyCaptionBtn').onclick = async () => {
   const text = `My ${globalRecapMeta.year} Instagram Recap\nAura: ${globalRecapMeta.archetype}\n${globalRecapMeta.totalActions.toLocaleString()} total actions • Peak month: ${globalRecapMeta.topMonth}`;
