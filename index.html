@@ -808,7 +808,7 @@
     <div class="sheet-grid">
       <button class="sh-btn full" id="modalRecBtn" type="button">&#127909; Start Screen Record Mode (Clean Fullscreen)</button>
       <button class="sh-btn" id="downloadPngBtn" type="button">&#8595; Download PNG</button>
-      <button class="sh-btn" id="downloadSummaryBtn" type="button">&#9733; Summary Poster</button>
+      <button class="sh-btn" id="downloadAllBtn" type="button">&#8681; Download All</button>
       <button class="sh-btn full" id="copyCaptionBtn" type="button" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);">Copy Share Caption</button>
     </div>
   </div>
@@ -2228,11 +2228,54 @@ $('downloadPngBtn').onclick = () => {
     toast('Saved HD PNG (1080×1920)!');
   }, 'image/png', 1.0);
 };
-$('downloadSummaryBtn').onclick = () => {
-  const sumIdx = slides.length - 1;
-  const c = $('previewCanvas');
-  drawSlideToCanvas(c, sumIdx);
-  universalDownload(c, `insta-recap-${globalRecapMeta.year}-summary.jpg`);
+$('downloadAllBtn').onclick = async () => {
+  const btn = $('downloadAllBtn');
+  const orig = btn ? btn.innerHTML : '';
+  if (btn) btn.disabled = true;
+
+  try {
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = 1080;
+    tempCanvas.height = 1920;
+
+    // Directly download each slide as an individual PNG in ascending order (01, 02, 03...) with no ZIP
+    for (let i = 0; i < slides.length; i++) {
+      if (btn) btn.textContent = `Saving ${i + 1}/${slides.length}…`;
+      drawSlideToCanvas(tempCanvas, i);
+      const num = String(i + 1).padStart(2, '0');
+      const safeKind = (slides[i].kind || 'slide').replace(/[^a-z0-9]/gi, '').toLowerCase();
+      const filename = `${num}-insta-recap-${globalRecapMeta.year}-${safeKind}.png`;
+
+      await new Promise(resolve => {
+        tempCanvas.toBlob(blob => {
+          if (blob) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.rel = 'noopener';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+          }
+          resolve();
+        }, 'image/png', 1.0);
+      });
+
+      // Small delay between downloads so browsers save every file in order without dropping any
+      await new Promise(r => setTimeout(r, 350));
+    }
+
+    toast(`Started downloading all ${slides.length} PNG files (01–${String(slides.length).padStart(2, '0')})!`);
+  } catch (err) {
+    toast('Could not download all slides. Try downloading one by one.');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  }
 };
 $('copyCaptionBtn').onclick = async () => {
   const text = `My ${globalRecapMeta.year} Instagram Recap\nAura: ${globalRecapMeta.archetype}\n${globalRecapMeta.totalActions.toLocaleString()} total actions • Peak month: ${globalRecapMeta.topMonth}`;
