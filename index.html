@@ -2,143 +2,1262 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Your Year Recap</title>
-<meta name="claude:search" content="A year recap viewer for Instagram data exports. You pick your export ZIP and watch story-style slides of your likes, comments, posts, follows and messages. Similar in idea to YouTube Recap or Spotify Wrapped.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Your Instagram Year Recap</title>
+<meta name="description" content="A private, browser-only Instagram Year Recap. Upload your export ZIP to watch animated story slides and download 1080x1920 cards for Instagram Story and WhatsApp Status.">
+<meta name="theme-color" content="#0d0714">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
-:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-*{box-sizing:border-box;margin:0}
-html,body{height:100%}
-body{font-family:system-ui,sans-serif;background:#140b1f;color:#fff;display:flex;justify-content:center}
-main{width:100%;max-width:430px;height:100%;display:flex;flex-direction:column;justify-content:center;padding:20px;gap:16px}
-h1{font-size:2.4rem;line-height:1.1}
-p,li{line-height:1.5;color:#d9cfe6}ol{padding-left:20px}
-button,.pick{font:inherit;font-weight:700;border:0;border-radius:99px;padding:14px;text-align:center;cursor:pointer;background:#fff;color:#140b1f}
-.ghost{background:transparent;color:#fff;border:1px solid #ffffff66}
-#file{position:absolute;opacity:0;width:1px}
-#player{position:fixed;inset:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);margin:auto;max-width:430px;display:none;flex-direction:column;padding:14px 24px;user-select:none;touch-action:manipulation}
-#bars{display:flex;gap:4px}#bars i{flex:1;height:3px;background:#ffffff44}#bars b{display:block;height:100%;width:0;background:#fff}
-#slide{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;overflow:auto}
-#slide p,#slide li{color:#fff;font-size:1.15rem;overflow-wrap:anywhere}
-.big{font-size:4.5rem;font-weight:900;line-height:1}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
-#close{position:relative;z-index:2;align-self:flex-end;background:none;color:#fff;padding:8px}
+  :root {
+    --bg: #0d0714;
+    --card: rgba(255, 255, 255, 0.07);
+    --border: rgba(255, 255, 255, 0.14);
+    --text: #ffffff;
+    --muted: rgba(255, 255, 255, 0.72);
+    --accent: #f43f5e;
+    --accent2: #8b5cf6;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; width: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif; }
+
+  /* Background ambient glow */
+  body::before, body::after {
+    content: "";
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.35;
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::before { width: 380px; height: 380px; background: #9333ea; top: -100px; left: -120px; }
+  body::after  { width: 360px; height: 360px; background: #ec4899; bottom: -100px; right: -100px; }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HOME SCREEN */
+  #home {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: calc(20px + var(--safe-top)) 22px calc(22px + var(--safe-bottom));
+    gap: 18px;
+    overflow-y: auto;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    align-self: flex-start;
+    padding: 6px 12px;
+    border-radius: 99px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: #f9a8d4;
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px #34d399; }
+  #home h1 {
+    font-size: 2.35rem;
+    line-height: 1.06;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, #fff 20%, #f9a8d4 65%, #c4b5fd 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--muted); font-size: 0.96rem; line-height: 1.48; }
+
+  .steps-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 16px 18px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  .steps-card h2 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; }
+  .steps-card ol { padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+  .steps-card li { font-size: 0.9rem; line-height: 1.4; color: #ece6f5; }
+  .steps-card b { color: #fff; }
+
+  .actions { display: flex; flex-direction: column; gap: 10px; margin-top: 2px; }
+  .btn, .pick {
+    appearance: none;
+    border: 0;
+    border-radius: 99px;
+    padding: 15px 18px;
+    font: inherit;
+    font-size: 0.98rem;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.14s ease, opacity 0.14s ease, background 0.14s ease;
+    user-select: none;
+  }
+  .btn:active, .pick:active { transform: scale(0.97); }
+  .btn-primary, .pick {
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    color: #fff;
+    box-shadow: 0 10px 28px rgba(236, 72, 153, 0.3);
+  }
+  .btn-ghost {
+    background: var(--card);
+    color: #fff;
+    border: 1px solid var(--border);
+  }
+  #file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+  /* Progress Box */
+  #progressWrap {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 16px;
+  }
+  #progressWrap.show { display: flex; }
+  #status { font-size: 0.86rem; color: #f3e8ff; line-height: 1.4; }
+  .pbar { width: 100%; height: 6px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; }
+  .pbar b { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #ec4899, #8b5cf6, #06b6d4); border-radius: 99px; transition: width 0.2s ease; }
+
+  .privacy-note {
+    font-size: 0.78rem;
+    color: rgba(255,255,255,0.52);
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  /* PLAYER */
+  #player {
+    position: fixed;
+    inset: 0;
+    margin: 0 auto;
+    max-width: 440px;
+    width: 100%;
+    height: 100%;
+    display: none;
+    flex-direction: column;
+    padding: calc(12px + var(--safe-top)) 16px calc(14px + var(--safe-bottom));
+    user-select: none;
+    touch-action: manipulation;
+    overflow: hidden;
+    z-index: 10;
+    transition: background 0.55s ease;
+  }
+  #player.open { display: flex; }
+
+  .noise-layer {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0.06;
+    background-image: radial-gradient(rgba(255,255,255,0.8) 0.6px, transparent 0.6px);
+    background-size: 14px 14px;
+  }
+
+  .top-chrome { position: relative; z-index: 5; display: flex; flex-direction: column; gap: 10px; }
+  #bars { display: flex; gap: 4px; }
+  #bars i { flex: 1; height: 3px; border-radius: 99px; background: rgba(255,255,255,0.28); overflow: hidden; }
+  #bars b { display: block; height: 100%; width: 0%; background: #fff; border-radius: 99px; }
+
+  .header-row { display: flex; align-items: center; justify-content: space-between; }
+  .brand-tag {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em;
+    color: rgba(255,255,255,0.92);
+    text-transform: uppercase;
+  }
+  .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+  .icon-btn {
+    background: rgba(0,0,0,0.26);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 1rem;
+    backdrop-filter: blur(8px);
+  }
+  .icon-btn:active { transform: scale(0.92); }
+  .header-controls { display: flex; gap: 8px; align-items: center; }
+
+  /* SLIDE CONTENT */
+  #slide {
+    position: relative;
+    z-index: 3;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    padding: 16px 6px;
+    overflow-y: auto;
+    animation: slideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(16px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .kicker {
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.78);
+  }
+  #slide h1 {
+    font-size: 2.1rem;
+    line-height: 1.08;
+    font-weight: 900;
+    letter-spacing: -0.025em;
+  }
+  .big {
+    font-size: clamp(3.4rem, 14vw, 5.1rem);
+    font-weight: 900;
+    line-height: 0.96;
+    letter-spacing: -0.04em;
+    text-shadow: 0 10px 30px rgba(0,0,0,0.28);
+  }
+  .desc { font-size: 1.06rem; line-height: 1.45; color: rgba(255,255,255,0.9); }
+
+  /* Ranked list with visual bars */
+  .rank-list { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+  .rank-item {
+    background: rgba(0,0,0,0.22);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 14px;
+    padding: 10px 12px;
+    backdrop-filter: blur(10px);
+  }
+  .rank-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+  .rank-name { font-size: 0.96rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank-val { font-size: 0.88rem; font-weight: 700; color: rgba(255,255,255,0.88); flex-shrink: 0; }
+  .rank-track { width: 100%; height: 6px; background: rgba(255,255,255,0.16); border-radius: 99px; overflow: hidden; }
+  .rank-fill { height: 100%; background: #fff; border-radius: 99px; transition: width 0.6s ease; }
+
+  /* Mini Month Chart */
+  .month-chart {
+    display: flex; align-items: flex-end; gap: 5px; height: 110px;
+    background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 16px; padding: 12px 10px 8px;
+  }
+  .m-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
+  .m-bar { width: 100%; background: rgba(255,255,255,0.45); border-radius: 5px 5px 2px 2px; min-height: 4px; }
+  .m-bar.peak { background: #fff; box-shadow: 0 0 12px rgba(255,255,255,0.7); }
+  .m-lbl { font-size: 0.62rem; font-weight: 700; color: rgba(255,255,255,0.75); }
+
+  /* Photo Grid */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .grid img {
+    width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.25);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+  }
+
+  /* Summary Cards */
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 4px; }
+  .s-card {
+    background: rgba(0,0,0,0.24);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 16px;
+    padding: 12px 14px;
+    backdrop-filter: blur(10px);
+  }
+  .s-card .s-val { font-size: 1.55rem; font-weight: 900; line-height: 1.1; }
+  .s-card .s-lbl { font-size: 0.74rem; color: rgba(255,255,255,0.78); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
+
+  /* BOTTOM SHARE BAR */
+  .share-bar {
+    position: relative;
+    z-index: 6;
+    display: flex;
+    gap: 8px;
+    padding-top: 10px;
+  }
+  .s-btn {
+    flex: 1;
+    appearance: none;
+    border: 1px solid rgba(255,255,255,0.25);
+    background: rgba(0,0,0,0.32);
+    color: #fff;
+    border-radius: 99px;
+    padding: 11px 10px;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .s-btn.primary {
+    background: #fff;
+    color: #110a1a;
+    border-color: #fff;
+    flex: 1.25;
+  }
+  .s-btn:active { transform: scale(0.96); }
+
+  /* SHARE MODAL */
+  #modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 4, 14, 0.78);
+    backdrop-filter: blur(10px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 30;
+    padding: 14px;
+  }
+  #modal.open { display: flex; }
+  .sheet {
+    width: 100%;
+    max-width: 420px;
+    background: #1a1026;
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 26px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    animation: sheetUp 0.24s ease;
+  }
+  @keyframes sheetUp {
+    from { transform: translateY(24px); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
+  }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; }
+  .sheet-head h3 { font-size: 1.05rem; font-weight: 800; }
+  .preview-wrap {
+    display: flex; justify-content: center; background: #0d0714;
+    border-radius: 16px; padding: 10px; border: 1px solid rgba(255,255,255,0.1);
+  }
+  #previewCanvas { height: 220px; width: auto; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+  .sheet-note { font-size: 0.78rem; color: var(--muted); text-align: center; line-height: 1.4; }
+  .sheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sh-btn {
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    border-radius: 14px;
+    padding: 12px 10px;
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .sh-btn.full { grid-column: 1 / -1; background: linear-gradient(135deg, #ec4899, #8b5cf6); border: 0; }
+  .sh-btn:active { transform: scale(0.97); }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(82px + var(--safe-bottom));
+    transform: translateX(-50%) translateY(12px);
+    background: rgba(15, 10, 24, 0.94);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 99px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 50;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
 <body>
-<main id="home">
-<h1>Your year on Instagram, played back</h1>
-<p>Your file is read on this device only. Nothing is uploaded.</p>
-<ol>
-<li>In Instagram, open Accounts Center, then “Export your information”.</li>
-<li>Export to your device, choose <b>JSON</b> format and the last year.</li>
-<li>When the ZIP arrives, pick it below.</li>
-</ol>
-<label class="pick">Choose export ZIP<input type="file" id="file" accept=".zip"></label>
-<button class="ghost" id="demo">Watch a demo with sample numbers</button>
-<p id="status" role="status"></p>
-</main>
-<div id="player"><div id="bars"></div><button id="close">Close</button><div id="slide"></div></div>
+<div id="app">
+  <!-- HOME SCREEN -->
+  <main id="home">
+    <div class="badge"><span class="dot"></span> 100% Private &bull; On-Device</div>
+    <h1>Your year on Instagram, played back.</h1>
+    <p class="subtitle">Drop your Instagram export ZIP and get animated Wrapped-style slides you can download in crisp 9:16 HD for Instagram Story &amp; WhatsApp Status.</p>
+
+    <div class="steps-card">
+      <h2>How to get your ZIP</h2>
+      <ol>
+        <li>Open Instagram &rarr; <b>Accounts Center</b> &rarr; <b>Your information and permissions</b> &rarr; <b>Export your information</b>.</li>
+        <li>Choose <b>Export to device</b>, select <b>JSON</b> format (not HTML), and pick the last year.</li>
+        <li>When the ZIP downloads, select it below.</li>
+      </ol>
+    </div>
+
+    <div class="actions">
+      <label class="pick">
+        Choose export ZIP
+        <input type="file" id="file" accept=".zip,application/zip,application/x-zip-compressed">
+      </label>
+      <button class="btn btn-ghost" id="demo" type="button">Watch demo with sample data</button>
+    </div>
+
+    <div id="progressWrap" role="status" aria-live="polite">
+      <div id="status">Preparing scanner…</div>
+      <div class="pbar"><b id="pFill"></b></div>
+    </div>
+
+    <p class="privacy-note">Nothing is ever uploaded to any server. Your data stays strictly inside this browser tab.</p>
+  </main>
+
+  <!-- STORY PLAYER -->
+  <section id="player" aria-label="Recap player">
+    <div class="noise-layer"></div>
+    <div class="top-chrome">
+      <div id="bars"></div>
+      <div class="header-row">
+        <div class="brand-tag"><span class="brand-dot"></span><span id="headerTitle">YEAR RECAP</span></div>
+        <div class="header-controls">
+          <button class="icon-btn" id="pauseBtn" type="button" title="Pause / Resume">&#10074;&#10074;</button>
+          <button class="icon-btn" id="close" type="button" title="Close">&times;</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="slide"></div>
+
+    <div class="share-bar">
+      <button class="s-btn" id="dlBtn" type="button">&#8595; Save PNG</button>
+      <button class="s-btn primary" id="shareBtn" type="button">&#8599; Share Story</button>
+    </div>
+  </section>
+</div>
+
+<!-- SHARE & DOWNLOAD MODAL -->
+<div id="modal" role="dialog" aria-modal="true" aria-label="Share or download slide">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h3>Share or Save (1080&times;1920 HD)</h3>
+      <button class="icon-btn" id="closeModal" type="button">&times;</button>
+    </div>
+    <div class="preview-wrap">
+      <canvas id="previewCanvas" width="1080" height="1920"></canvas>
+    </div>
+    <p class="sheet-note">Formatted in exact 9:16 vertical ratio so it fits Instagram Story &amp; WhatsApp Status without cropping or breaking.</p>
+    <div class="sheet-grid">
+      <button class="sh-btn full" id="nativeShareBtn" type="button">Share to Instagram / WhatsApp / Apps</button>
+      <button class="sh-btn" id="downloadPngBtn" type="button">&#8595; Download PNG</button>
+      <button class="sh-btn" id="downloadSummaryBtn" type="button">&#9733; Summary Poster</button>
+      <button class="sh-btn full" id="copyCaptionBtn" type="button" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);">Copy Share Caption</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
 <script>
-const $=id=>document.getElementById(id);
-const MONTHS='January February March April May June July August September October November December'.split(' ');
-const RULES=[['likes',/likes\/liked_posts.*\.json$/],['comments',/comments\/(post_comments|reels_comments).*\.json$/],['posts',/(media|content)\/posts(_\d+)?\.json$/],['reels',/(media|content)\/reels\.json$/],['stories',/(media|content)\/stories\.json$/],['follows',/followers_and_following\/following\.json$/],['messages',/messages\/inbox\/.+\/message_\d+\.json$/]];
-const fix=s=>{try{return decodeURIComponent(escape(s))}catch(e){return s}};
+const $ = id => document.getElementById(id);
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const M_SHORT = ['J','F','M','A','M','J','J','A','S','O','N','D'];
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
-function find(o,test){if(!o||typeof o!=='object')return;const r=test(o);if(r)return r;for(const v of Object.values(o)){const x=find(v,test);if(x)return x}}
-const timeOf=o=>find(o,n=>n.timestamp||n.creation_timestamp);
-const ownerOf=o=>find(o,n=>n['Media Owner']?.value||(n.label==='Username'&&n.value))||o.title||o.string_list_data?.[0]?.value;
+const PALETTES = [
+  ['#6d28d9', '#db2777', '#1e1b4b'],
+  ['#0f766e', '#2563eb', '#091e3a'],
+  ['#ea580c', '#be123c', '#2a0815'],
+  ['#4f46e5', '#0891b2', '#0f172a'],
+  ['#9333ea', '#e11d48', '#1a0b2e'],
+  ['#047857', '#0d9488', '#052e2b'],
+];
 
-async function readZip(f){
-  const zip=await JSZip.loadAsync(f),events=[];
-  for(const [path,entry] of Object.entries(zip.files)){
-    const rule=RULES.find(r=>r[1].test(path));if(!rule)continue;
-    const type=rule[0],j=JSON.parse(await entry.async('string'));
-    if(type==='messages'){
-      const who=fix(j.title||'Chat');
-      for(const m of j.messages||[])events.push({type,t:m.timestamp_ms,who});
+// Robust matching across legacy & new Instagram export folder structures
+const RULES = [
+  ['likes',    /(?:^|\/)likes\/liked_posts.*\.json$/i],
+  ['comments', /(?:^|\/)comments\/(post_comments|reels_comments).*\.json$/i],
+  ['posts',    /(?:^|\/)(?:media|content)\/posts(_\d+)?\.json$/i],
+  ['reels',    /(?:^|\/)(?:media|content)\/reels(_\d+)?\.json$/i],
+  ['stories',  /(?:^|\/)(?:media|content)\/stories(_\d+)?\.json$/i],
+  ['follows',  /(?:^|\/)followers_and_following\/following(_\d+)?\.json$/i],
+  ['messages', /(?:^|\/)messages\/inbox\/.+\/message_\d+\.json$/i],
+  ['profile',  /(?:^|\/)personal_information\/personal_information\.json$/i],
+];
+
+function fixText(s) {
+  if (typeof s !== 'string') return s;
+  try { return decodeURIComponent(escape(s)); } catch { return s; }
+}
+
+function normMs(raw) {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  // Seconds (< 1e12) vs Milliseconds (>= 1e12)
+  return n < 1e12 ? n * 1000 : n;
+}
+
+function deepFind(obj, test, depth = 0) {
+  if (!obj || typeof obj !== 'object' || depth > 7) return undefined;
+  const hit = test(obj);
+  if (hit !== undefined && hit !== null && hit !== '') return hit;
+  if (Array.isArray(obj)) {
+    for (const v of obj) {
+      const x = deepFind(v, test, depth + 1);
+      if (x !== undefined) return x;
+    }
+  } else {
+    for (const v of Object.values(obj)) {
+      const x = deepFind(v, test, depth + 1);
+      if (x !== undefined) return x;
+    }
+  }
+  return undefined;
+}
+
+const getTime = o => deepFind(o, n => n.timestamp ?? n.creation_timestamp ?? n.taken_at_timestamp);
+const getOwner = o =>
+  deepFind(o, n => n['Media Owner']?.value || (n.label === 'Username' && n.value)) ||
+  o.title ||
+  o.string_list_data?.[0]?.value ||
+  null;
+
+function countBy(list, keyFn) {
+  const map = new Map();
+  for (const item of list) {
+    const k = keyFn(item);
+    if (k === null || k === undefined || k === '') continue;
+    map.set(k, (map.get(k) || 0) + 1);
+  }
+  return [...map.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+function setProgress(text, pct) {
+  $('progressWrap').classList.add('show');
+  $('status').textContent = text;
+  if (pct != null) $('pFill').style.width = Math.max(2, Math.min(100, pct)) + '%';
+}
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2300);
+}
+
+/* ==================== ZIP SCANNER ==================== */
+async function readZip(file) {
+  setProgress('Opening ZIP archive…', 8);
+  const zip = await JSZip.loadAsync(file);
+  const entries = Object.entries(zip.files).filter(([_, e]) => !e.dir);
+  const matched = [];
+  for (const [path, entry] of entries) {
+    const rule = RULES.find(([, re]) => re.test(path));
+    if (rule) matched.push({ type: rule[0], path, entry });
+  }
+
+  if (!matched.length) {
+    throw new Error('No Instagram JSON files found inside this ZIP. Make sure you exported in JSON format (not HTML).');
+  }
+
+  const events = [];
+  let handle = '';
+  let skipped = 0;
+
+  for (let i = 0; i < matched.length; i++) {
+    const { type, entry } = matched[i];
+    if (i % 4 === 0 || i === matched.length - 1) {
+      setProgress(`Scanning ${i + 1} of ${matched.length} data files…`, 12 + (i / matched.length) * 70);
+      await new Promise(r => setTimeout(r, 0));
+    }
+
+    let j;
+    try {
+      const txt = await entry.async('string');
+      j = JSON.parse(txt);
+    } catch {
+      skipped++;
       continue;
     }
-    const items=Array.isArray(j)?j:Object.values(j).find(Array.isArray)||[j];
-    for(const it of items){
-      const t=timeOf(it);if(!t)continue;
-      const who=['likes','comments','follows'].includes(type)?ownerOf(it):null;
-      const uri=type==='posts'?find(it,n=>/\.(jpe?g|png|webp)$/i.test(n.uri||'')&&n.uri):null;
-      events.push({type,t:t*1000,who:who&&fix(who),uri});
+
+    if (type === 'profile') {
+      const u = deepFind(j, n => n.Username?.value || (n.label === 'Username' && n.value));
+      if (u && !handle) handle = fixText(String(u)).replace(/^@/, '');
+      continue;
+    }
+
+    if (type === 'messages') {
+      const who = fixText(j.title || 'Chat');
+      for (const m of (j.messages || [])) {
+        const t = normMs(m.timestamp_ms || m.timestamp);
+        if (t) events.push({ type: 'messages', t, who });
+      }
+      continue;
+    }
+
+    const items = Array.isArray(j)
+      ? j
+      : (Object.values(j).find(Array.isArray) || [j]);
+
+    for (const it of items) {
+      const rawT = getTime(it);
+      const t = normMs(rawT);
+      if (!t) continue;
+      const who = ['likes', 'comments', 'follows'].includes(type) ? getOwner(it) : null;
+      const uri = type === 'posts'
+        ? deepFind(it, n => (typeof n.uri === 'string' && /\.(jpe?g|png|webp)$/i.test(n.uri)) ? n.uri : undefined)
+        : null;
+      events.push({ type, t, who: who ? fixText(String(who)) : null, uri: uri || null });
     }
   }
-  return {zip,events};
+
+  setProgress('Building your story slides…', 90);
+  return { zip, events, handle, skipped };
 }
 
-const count=(list,key)=>{const m=new Map();for(const e of list){const k=key(e);if(k!=null&&k!=='')m.set(k,(m.get(k)||0)+1)}return [...m].sort((a,b)=>b[1]-a[1])};
+/* ==================== BUILD SLIDES ==================== */
+let globalRecapMeta = { year: new Date().getFullYear(), handle: '', summaryItems: [], topMonth: '' };
 
-async function build({zip,events}){
-  if(!events.length)throw Error('No activity found. Check that the export is in JSON format, not HTML.');
-  const years=events.map(e=>new Date(e.t).getFullYear());
-  const now=new Date().getFullYear();
-  const year=years.includes(now)?now:years.reduce((a,b)=>Math.max(a,b));
-  const ev=events.filter((e,i)=>years[i]===year);
-  const of=t=>ev.filter(e=>e.type===t);
-  const s=[{h:'Your '+year,p:'Tap right to go on, left to go back. Hold to pause.'}];
-  const stat=(type,title,unit)=>{const n=of(type).length;if(n)s.push({h:title,big:n,p:unit})};
-  const top=(type,title)=>{const l=count(of(type),e=>e.who).slice(0,5);if(l.length)s.push({h:title,list:l})};
-  stat('likes','You spread some love','posts liked');
-  top('likes','Accounts you liked most');
-  stat('comments','You had things to say','comments written');
-  stat('posts','You shared','posts published');
-  stat('reels','Lights, camera','reels published');
-  stat('stories','Your days, in stories','stories posted');
-  const photos=[];
-  for(const e of of('posts')){
-    if(photos.length===9)break;
-    const file=e.uri&&zip&&(zip.file(e.uri)||zip.file(new RegExp(e.uri.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$'))[0]);
-    if(file)photos.push(URL.createObjectURL(await file.async('blob')));
+async function buildRecap({ zip, events, handle }) {
+  if (!events.length) {
+    throw new Error('No dated activity found. Check that your export includes JSON activity files.');
   }
-  if(photos.length)s.push({h:'Moments from your year',photos});
-  stat('follows','Your circle grew','accounts you followed and still follow');
-  stat('messages','Inside your inbox','messages sent and received');
-  top('messages','Your busiest chats');
-  const month=count(ev,e=>new Date(e.t).getMonth())[0];
-  s.push({h:'Your most active month',big:MONTHS[month[0]],p:month[1]+' actions'});
-  s.push({h:year+' wrapped',list:['likes','comments','posts','reels','stories','messages'].map(t=>[t,of(t).length]).filter(x=>x[1]),p:'Screenshot this to share it.'});
-  return s;
+
+  const years = events.map(e => new Date(e.t).getFullYear()).filter(y => y >= 2010 && y <= 2035);
+  const nowYear = new Date().getFullYear();
+  const year = years.includes(nowYear) ? nowYear : Math.max(...years);
+  const ev = events.filter(e => new Date(e.t).getFullYear() === year);
+  const of = type => ev.filter(e => e.type === type);
+
+  const likesN = of('likes').length;
+  const commentsN = of('comments').length;
+  const postsN = of('posts').length;
+  const reelsN = of('reels').length;
+  const storiesN = of('stories').length;
+  const followsN = of('follows').length;
+  const msgsN = of('messages').length;
+
+  const monthCounts = Array(12).fill(0);
+  const dayCounts = Array(7).fill(0);
+  for (const e of ev) {
+    const d = new Date(e.t);
+    monthCounts[d.getMonth()]++;
+    dayCounts[d.getDay()]++;
+  }
+  const peakMonthIdx = monthCounts.indexOf(Math.max(...monthCounts));
+  const peakDayIdx = dayCounts.indexOf(Math.max(...dayCounts));
+
+  globalRecapMeta = {
+    year,
+    handle,
+    topMonth: MONTHS[peakMonthIdx],
+    topDay: DAYS[peakDayIdx],
+    totalActions: ev.length,
+    summaryItems: [
+      ['Likes', likesN],
+      ['Comments', commentsN],
+      ['Messages', msgsN],
+      ['Posts', postsN],
+      ['Reels', reelsN],
+      ['Stories', storiesN],
+    ].filter(([, v]) => v > 0),
+  };
+
+  const slides = [
+    {
+      kind: 'intro',
+      kicker: handle ? `@${handle}` : 'INSTAGRAM EXPORT',
+      h: `Your ${year}\nUnwrapped`,
+      big: `${ev.length.toLocaleString()}`,
+      p: 'total moments captured on your account this year. Tap right to explore, left to go back.',
+    },
+  ];
+
+  const addStat = (type, kicker, h, unit) => {
+    const n = of(type).length;
+    if (n > 0) slides.push({ kind: 'stat', kicker, h, big: n.toLocaleString(), p: unit });
+  };
+  const addTop = (type, kicker, h, unit) => {
+    const list = countBy(of(type), e => e.who).slice(0, 5);
+    if (list.length > 0) slides.push({ kind: 'rank', kicker, h, list, p: unit });
+  };
+
+  addStat('likes', 'LOVE GIVEN', 'You spread some love', 'posts and reels liked across the year.');
+  addTop('likes', 'TOP ACCOUNTS', 'Your favorite creators', 'Accounts whose posts you liked most.');
+  addStat('comments', 'CONVERSATIONS', 'You had things to say', 'comments written this year.');
+  addStat('posts', 'FEED MOMENTS', 'You shared your world', 'posts published to your feed.');
+  addStat('reels', 'SHORT VIDEO', 'Lights, camera, reel', 'reels shared with your audience.');
+  addStat('stories', 'DAILY LIFE', 'In the moment', 'stories posted throughout the year.');
+
+  // Load up to 9 photos from the ZIP
+  const photos = [];
+  if (zip) {
+    for (const e of of('posts')) {
+      if (photos.length >= 9) break;
+      if (!e.uri) continue;
+      let entry = zip.file(e.uri);
+      if (!entry) {
+        const safe = e.uri.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const found = zip.file(new RegExp(safe + '$'));
+        entry = found && found[0];
+      }
+      if (entry) {
+        try {
+          const blob = await entry.async('blob');
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.src = url;
+          await new Promise(res => { img.onload = res; img.onerror = res; });
+          photos.push({ url, img });
+        } catch {}
+      }
+    }
+  }
+  if (photos.length > 0) {
+    slides.push({
+      kind: 'photos',
+      kicker: 'PHOTO GRID',
+      h: 'Moments from your year',
+      photos,
+      p: 'A snapshot of the memories you shared.',
+    });
+  }
+
+  addStat('follows', 'NEW CONNECTIONS', 'Your circle grew', 'accounts you followed and still follow.');
+  addStat('messages', 'DIRECT MESSAGES', 'Inside your inbox', 'messages sent and received.');
+  addTop('messages', 'BUSIEST CHATS', 'Your top people', 'Chats with the most messages exchanged.');
+
+  slides.push({
+    kind: 'month',
+    kicker: 'PEAK ENERGY',
+    h: `${MONTHS[peakMonthIdx]} was your month`,
+    big: monthCounts[peakMonthIdx].toLocaleString(),
+    monthCounts,
+    peakMonthIdx,
+    p: `actions in ${MONTHS[peakMonthIdx]}. Your busiest day of the week was ${DAYS[peakDayIdx]}.`,
+  });
+
+  slides.push({
+    kind: 'summary',
+    kicker: handle ? `@${handle} • ${year}` : `${year} WRAPPED`,
+    h: `Your ${year} in numbers`,
+    summaryItems: globalRecapMeta.summaryItems,
+    peakMonth: MONTHS[peakMonthIdx],
+    totalActions: ev.length,
+    p: 'Tap "Share Story" below to save or post in crisp 9:16 HD.',
+  });
+
+  return slides;
 }
 
-const COLORS=['#7b2ff7,#f107a3','#0f766e,#1e3a8a','#c2410c,#9d174d','#4338ca,#0e7490'];
-let slides=[],cur=0,elapsed=0,held=false,timer,downAt;
-function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
-function show(i){
-  cur=Math.max(0,Math.min(i,slides.length-1));elapsed=0;
-  const s=slides[cur],box=$('slide');box.replaceChildren(el('h1',s.h));
-  if(s.big!=null)box.append(el('div',s.big.toLocaleString(),'big'));
-  if(s.list){const o=el('ol');s.list.forEach(([k,n])=>o.append(el('li',k+': '+n.toLocaleString())));box.append(o)}
-  if(s.photos){const g=el('div',null,'grid');s.photos.forEach(u=>{const m=el('img');m.src=u;m.alt='Your post';g.append(m)});box.append(g)}
-  if(s.p)box.append(el('p',s.p));
-  $('player').style.background='linear-gradient(160deg,'+COLORS[cur%4]+')';
-  [...$('bars').children].forEach((b,n)=>b.firstChild.style.width=n<cur?'100%':'0');
+/* ==================== PLAYER STATE ==================== */
+let slides = [];
+let cur = 0;
+let elapsed = 0;
+let paused = false;
+let held = false;
+let timer = null;
+let downAt = 0;
+let startX = 0;
+const SLIDE_MS = 5500;
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
 }
-function play(list){
-  slides=list;$('home').style.display='none';$('player').style.display='flex';
-  $('bars').replaceChildren(...list.map(()=>{const i=el('i');i.append(el('b'));return i}));
-  show(0);clearInterval(timer);
-  timer=setInterval(()=>{if(held)return;elapsed+=50;$('bars').children[cur].firstChild.style.width=Math.min(100,elapsed/50)+'%';if(elapsed>=5000&&cur<slides.length-1)show(cur+1)},50);
+
+function renderSlide(i) {
+  cur = Math.max(0, Math.min(i, slides.length - 1));
+  elapsed = 0;
+  const s = slides[cur];
+  const pal = PALETTES[cur % PALETTES.length];
+  $('player').style.background = `linear-gradient(155deg, ${pal[0]} 0%, ${pal[1]} 52%, ${pal[2]} 100%)`;
+  $('headerTitle').textContent = globalRecapMeta.handle ? `@${globalRecapMeta.handle}` : `${globalRecapMeta.year} RECAP`;
+
+  const box = $('slide');
+  box.style.animation = 'none';
+  void box.offsetWidth;
+  box.style.animation = '';
+  box.replaceChildren();
+
+  if (s.kicker) box.append(el('div', s.kicker, 'kicker'));
+  box.append(el('h1', s.h));
+
+  if (s.big != null) box.append(el('div', s.big, 'big'));
+
+  if (s.kind === 'rank' && s.list) {
+    const maxVal = s.list[0][1] || 1;
+    const listWrap = el('div', null, 'rank-list');
+    s.list.forEach(([name, count], idx) => {
+      const row = el('div', null, 'rank-item');
+      const top = el('div', null, 'rank-top');
+      top.append(el('span', `${idx + 1}. ${name}`, 'rank-name'));
+      top.append(el('span', count.toLocaleString(), 'rank-val'));
+      const track = el('div', null, 'rank-track');
+      const fill = el('div', null, 'rank-fill');
+      fill.style.width = `${Math.max(8, Math.round((count / maxVal) * 100))}%`;
+      track.append(fill);
+      row.append(top, track);
+      listWrap.append(row);
+    });
+    box.append(listWrap);
+  }
+
+  if (s.kind === 'month' && s.monthCounts) {
+    const maxM = Math.max(...s.monthCounts, 1);
+    const chart = el('div', null, 'month-chart');
+    s.monthCounts.forEach((v, idx) => {
+      const col = el('div', null, 'm-col');
+      const bar = el('div', null, 'm-bar' + (idx === s.peakMonthIdx ? ' peak' : ''));
+      bar.style.height = `${Math.max(6, Math.round((v / maxM) * 72))}px`;
+      col.append(bar, el('span', M_SHORT[idx], 'm-lbl'));
+      chart.append(col);
+    });
+    box.append(chart);
+  }
+
+  if (s.kind === 'photos' && s.photos) {
+    const g = el('div', null, 'grid');
+    s.photos.forEach(p => {
+      const img = el('img');
+      img.src = p.url;
+      img.alt = 'Instagram post';
+      g.append(img);
+    });
+    box.append(g);
+  }
+
+  if (s.kind === 'summary' && s.summaryItems) {
+    const sg = el('div', null, 'summary-grid');
+    s.summaryItems.slice(0, 6).forEach(([label, val]) => {
+      const c = el('div', null, 's-card');
+      c.append(el('div', val.toLocaleString(), 's-val'));
+      c.append(el('div', label, 's-lbl'));
+      sg.append(c);
+    });
+    box.append(sg);
+  }
+
+  if (s.p) box.append(el('p', s.p, 'desc'));
+
+  [...$('bars').children].forEach((b, n) => {
+    b.firstChild.style.width = n < cur ? '100%' : '0%';
+  });
 }
-$('player').onpointerdown=e=>{if(e.target.id!=='close'){held=true;downAt=Date.now()}};
-$('player').onpointerup=e=>{if(!held)return;held=false;if(Date.now()-downAt<300)show(cur+(e.clientX<innerWidth/2?-1:1))};
-$('player').onpointercancel=()=>held=false;
-document.onkeydown=e=>{if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1)};
-$('close').onclick=()=>{clearInterval(timer);$('player').style.display='none';$('home').style.display='';$('file').value=''};
-$('file').onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;$('status').textContent='Reading your year…';
-  try{play(await build(await readZip(f)));$('status').textContent=''}
-  catch(err){$('status').textContent='Could not read this file. '+err.message}
+
+function startPlayer(list) {
+  slides = list;
+  paused = false;
+  $('pauseBtn').innerHTML = '&#10074;&#10074;';
+  $('home').style.display = 'none';
+  $('player').classList.add('open');
+  $('progressWrap').classList.remove('show');
+  $('bars').replaceChildren(...list.map(() => {
+    const i = el('i');
+    i.append(el('b'));
+    return i;
+  }));
+  renderSlide(0);
+  clearInterval(timer);
+  timer = setInterval(() => {
+    if (paused || held || $('modal').classList.contains('open')) return;
+    elapsed += 50;
+    const bar = $('bars').children[cur];
+    if (bar) bar.firstChild.style.width = Math.min(100, (elapsed / SLIDE_MS) * 100) + '%';
+    if (elapsed >= SLIDE_MS) {
+      if (cur < slides.length - 1) renderSlide(cur + 1);
+      else { paused = true; $('pauseBtn').innerHTML = '&#9654;'; }
+    }
+  }, 50);
+}
+
+/* ==================== CONTROLS ==================== */
+$('pauseBtn').onclick = e => {
+  e.stopPropagation();
+  paused = !paused;
+  $('pauseBtn').innerHTML = paused ? '&#9654;' : '&#10074;&#10074;';
 };
-$('demo').onclick=async()=>{
-  const events=[],y=new Date().getFullYear();
-  const add=(type,n,who=[])=>{for(let i=0;i<n;i++)events.push({type,t:new Date(y,(i*i)%12,5).getTime(),who:who[(i*i)%who.length||0]})};
-  add('likes',842,['sample_travel','sample_food','sample_space']);add('comments',96);add('posts',14);add('stories',120);add('messages',2310,['Sample Friend','Sample Group']);
-  play(await build({events}));
+
+$('close').onclick = e => {
+  e.stopPropagation();
+  clearInterval(timer);
+  $('player').classList.remove('open');
+  $('home').style.display = '';
+  $('file').value = '';
+};
+
+$('player').onpointerdown = e => {
+  if (e.target.closest('button') || $('modal').classList.contains('open')) return;
+  held = true;
+  downAt = Date.now();
+  startX = e.clientX;
+};
+$('player').onpointerup = e => {
+  if (!held) return;
+  held = false;
+  const dx = e.clientX - startX;
+  const dt = Date.now() - downAt;
+  if (Math.abs(dx) > 48) {
+    renderSlide(cur + (dx < 0 ? 1 : -1));
+  } else if (dt < 260) {
+    renderSlide(cur + (e.clientX < window.innerWidth / 2 ? -1 : 1));
+  }
+};
+$('player').onpointercancel = () => { held = false; };
+
+document.onkeydown = e => {
+  if (!$('player').classList.contains('open') || $('modal').classList.contains('open')) return;
+  if (e.key === 'ArrowRight') renderSlide(cur + 1);
+  if (e.key === 'ArrowLeft') renderSlide(cur - 1);
+  if (e.key === ' ') { e.preventDefault(); $('pauseBtn').click(); }
+};
+
+/* ==================== 1080x1920 CANVAS RENDERER ==================== */
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function wrapText(ctx, text, x, y, maxW, lineH) {
+  const paragraphs = String(text || '').split('\n');
+  let curY = y;
+  for (const para of paragraphs) {
+    const words = para.split(' ');
+    let line = '';
+    for (let n = 0; n < words.length; n++) {
+      const test = line ? line + ' ' + words[n] : words[n];
+      if (ctx.measureText(test).width > maxW && line) {
+        ctx.fillText(line, x, curY);
+        line = words[n];
+        curY += lineH;
+      } else {
+        line = test;
+      }
+    }
+    if (line) {
+      ctx.fillText(line, x, curY);
+      curY += lineH;
+    }
+  }
+  return curY;
+}
+
+function drawSlideToCanvas(canvas, slideIndex) {
+  const W = 1080, H = 1920;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const s = slides[slideIndex];
+  const pal = PALETTES[slideIndex % PALETTES.length];
+
+  // Rich gradient background
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, pal[0]);
+  bg.addColorStop(0.55, pal[1]);
+  bg.addColorStop(1, pal[2]);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Soft ambient circles
+  ctx.save();
+  ctx.globalAlpha = 0.22;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(920, 260, 340, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#000000';
+  ctx.beginPath(); ctx.arc(140, 1680, 380, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  // Top Header
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.font = '800 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  ctx.textBaseline = 'top';
+  ctx.fillText(globalRecapMeta.handle ? `@${globalRecapMeta.handle.toUpperCase()}` : `INSTAGRAM ${globalRecapMeta.year} RECAP`, 84, 110);
+
+  // Top bar accent
+  roundRect(ctx, 84, 164, 912, 8, 4);
+  ctx.fillStyle = 'rgba(255,255,255,0.28)';
+  ctx.fill();
+  roundRect(ctx, 84, 164, 912 * ((slideIndex + 1) / slides.length), 8, 4);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+
+  let y = 300;
+  // Kicker
+  if (s.kicker) {
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.font = '800 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText(s.kicker.toUpperCase(), 84, y);
+    y += 72;
+  }
+
+  // Title
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 88px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  y = wrapText(ctx, s.h, 84, y, 912, 102) + 34;
+
+  // Big Number
+  if (s.big != null) {
+    ctx.font = '900 200px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(s.big, 84, y);
+    y += 220;
+  }
+
+  // Rank List
+  if (s.kind === 'rank' && s.list) {
+    const maxV = s.list[0][1] || 1;
+    s.list.slice(0, 5).forEach(([name, count], idx) => {
+      roundRect(ctx, 84, y, 912, 128, 28);
+      ctx.fillStyle = 'rgba(0,0,0,0.26)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 38px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const label = `${idx + 1}. ${name}`;
+      const shortLabel = label.length > 26 ? label.slice(0, 25) + '…' : label;
+      ctx.fillText(shortLabel, 120, y + 26);
+
+      ctx.textAlign = 'right';
+      ctx.fillText(count.toLocaleString(), 960, y + 26);
+      ctx.textAlign = 'left';
+
+      roundRect(ctx, 120, y + 86, 840, 14, 7);
+      ctx.fillStyle = 'rgba(255,255,255,0.2)';
+      ctx.fill();
+      roundRect(ctx, 120, y + 86, Math.max(40, 840 * (count / maxV)), 14, 7);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      y += 150;
+    });
+    y += 16;
+  }
+
+  // Month Chart
+  if (s.kind === 'month' && s.monthCounts) {
+    const cX = 84, cY = y + 20, cW = 912, cH = 340;
+    roundRect(ctx, cX, cY, cW, cH, 32);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fill();
+    const maxM = Math.max(...s.monthCounts, 1);
+    const barW = 54, gap = 18, startX = cX + 33;
+    s.monthCounts.forEach((v, idx) => {
+      const h = Math.max(18, Math.round((v / maxM) * 230));
+      const bx = startX + idx * (barW + gap);
+      const by = cY + 275 - h;
+      roundRect(ctx, bx, by, barW, h, 10);
+      ctx.fillStyle = idx === s.peakMonthIdx ? '#ffffff' : 'rgba(255,255,255,0.42)';
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.font = '700 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(M_SHORT[idx], bx + barW / 2, cY + 292);
+    });
+    ctx.textAlign = 'left';
+    y = cY + cH + 40;
+  }
+
+  // Photo Grid
+  if (s.kind === 'photos' && s.photos) {
+    const size = 290, gap = 21, sx = 84;
+    s.photos.slice(0, 9).forEach((p, idx) => {
+      const col = idx % 3, row = Math.floor(idx / 3);
+      const px = sx + col * (size + gap);
+      const py = y + row * (size + gap);
+      ctx.save();
+      roundRect(ctx, px, py, size, size, 24);
+      ctx.clip();
+      const iw = p.img.naturalWidth || 1, ih = p.img.naturalHeight || 1;
+      const scale = Math.max(size / iw, size / ih);
+      const dw = iw * scale, dh = ih * scale;
+      ctx.drawImage(p.img, px + (size - dw) / 2, py + (size - dh) / 2, dw, dh);
+      ctx.restore();
+      roundRect(ctx, px, py, size, size, 24);
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    });
+    y += Math.ceil(Math.min(9, s.photos.length) / 3) * (size + gap) + 30;
+  }
+
+  // Summary Grid
+  if (s.kind === 'summary' && s.summaryItems) {
+    const cw = 442, ch = 200, gap = 28;
+    s.summaryItems.slice(0, 6).forEach(([lbl, val], idx) => {
+      const col = idx % 2, row = Math.floor(idx / 2);
+      const cx = 84 + col * (cw + gap);
+      const cy = y + row * (ch + gap);
+      roundRect(ctx, cx, cy, cw, ch, 30);
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 76px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(val.toLocaleString(), cx + 34, cy + 44);
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.font = '700 26px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(lbl.toUpperCase(), cx + 34, cy + 136);
+    });
+    y += Math.ceil(Math.min(6, s.summaryItems.length) / 2) * (ch + gap) + 30;
+  }
+
+  // Description
+  if (s.p) {
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.font = '500 40px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    wrapText(ctx, s.p, 84, Math.min(y + 10, 1520), 912, 56);
+  }
+
+  // Clean Footer
+  ctx.fillStyle = 'rgba(255,255,255,0.68)';
+  ctx.font = '700 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  ctx.fillText(`YEAR RECAP • ${globalRecapMeta.year}`, 84, 1785);
+  ctx.textAlign = 'right';
+  ctx.fillText(`${slideIndex + 1} / ${slides.length}`, 996, 1785);
+  ctx.textAlign = 'left';
+}
+
+function downloadCanvas(canvas, filename) {
+  canvas.toBlob(blob => {
+    if (!blob) return toast('Could not generate image.');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast('Saved HD PNG (1080×1920)!');
+  }, 'image/png', 1.0);
+}
+
+async function shareCanvas(canvas, filename) {
+  canvas.toBlob(async blob => {
+    if (!blob) return toast('Could not prepare image.');
+    const file = new File([blob], filename, { type: 'image/png' });
+    const caption = `My ${globalRecapMeta.year} Instagram Recap — ${globalRecapMeta.totalActions.toLocaleString()} moments!`;
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: `My ${globalRecapMeta.year} Instagram Recap`,
+          text: caption,
+        });
+        toast('Opened share sheet!');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    downloadCanvas(canvas, filename);
+    toast('Saved PNG — upload it to Instagram Story or WhatsApp Status!');
+  }, 'image/png', 1.0);
+}
+
+/* ==================== SHARE / DOWNLOAD EVENTS ==================== */
+$('dlBtn').onclick = e => {
+  e.stopPropagation();
+  const c = $('previewCanvas');
+  drawSlideToCanvas(c, cur);
+  downloadCanvas(c, `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.png`);
+};
+
+$('shareBtn').onclick = e => {
+  e.stopPropagation();
+  paused = true;
+  $('pauseBtn').innerHTML = '&#9654;';
+  drawSlideToCanvas($('previewCanvas'), cur);
+  $('modal').classList.add('open');
+};
+
+$('closeModal').onclick = () => $('modal').classList.remove('open');
+$('modal').onclick = e => { if (e.target === $('modal')) $('modal').classList.remove('open'); };
+
+$('nativeShareBtn').onclick = () => {
+  shareCanvas($('previewCanvas'), `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.png`);
+};
+$('downloadPngBtn').onclick = () => {
+  downloadCanvas($('previewCanvas'), `insta-recap-${globalRecapMeta.year}-slide-${cur + 1}.png`);
+};
+$('downloadSummaryBtn').onclick = () => {
+  const sumIdx = slides.length - 1;
+  drawSlideToCanvas($('previewCanvas'), sumIdx);
+  downloadCanvas($('previewCanvas'), `insta-recap-${globalRecapMeta.year}-summary.png`);
+};
+$('copyCaptionBtn').onclick = async () => {
+  const text = `My ${globalRecapMeta.year} Instagram Recap\n${globalRecapMeta.totalActions.toLocaleString()} total actions • Peak month: ${globalRecapMeta.topMonth}`;
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Caption copied!');
+  } catch {
+    toast('Copy not supported on this browser.');
+  }
+};
+
+/* ==================== FILE & DEMO LOADERS ==================== */
+$('file').onchange = async e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  try {
+    const data = await readZip(f);
+    const built = await buildRecap(data);
+    startPlayer(built);
+  } catch (err) {
+    setProgress('Could not read ZIP: ' + (err.message || 'Unknown error.'), 0);
+  }
+};
+
+$('demo').onclick = async () => {
+  const events = [];
+  const y = new Date().getFullYear();
+  const add = (type, n, who = []) => {
+    for (let i = 0; i < n; i++) {
+      events.push({
+        type,
+        t: new Date(y, (i * i + i) % 12, 1 + (i % 27)).getTime(),
+        who: who.length ? who[i % who.length] : null,
+      });
+    }
+  };
+  add('likes', 942, ['travel.daily', 'streetfood.in', 'pune.clicks', 'design.craft', 'tech.pulse']);
+  add('comments', 114);
+  add('posts', 18);
+  add('reels', 12);
+  add('stories', 146);
+  add('follows', 87);
+  add('messages', 2680, ['Aarav', 'College Squad', 'Sneha', 'Gym Bros', 'Rohan']);
+  const built = await buildRecap({ zip: null, events, handle: 'demo_account' });
+  startPlayer(built);
 };
 </script>
 </body>
