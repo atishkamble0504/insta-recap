@@ -2096,7 +2096,9 @@ async function beginScreenRecordPlayback() {
     try {
       deskStream = await navigator.mediaDevices.getDisplayMedia({
         video: { displaySurface: 'browser', frameRate: 30 },
-        audio: true
+        audio: true,
+        preferCurrentTab: true,
+        selfBrowserSurface: 'include'
       });
       const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
         .find(m => MediaRecorder.isTypeSupported(m)) || '';
